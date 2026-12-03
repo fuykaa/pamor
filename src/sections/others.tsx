@@ -1,68 +1,13 @@
-// Beranda Memori, Logic, dan Spasial. Permainan Logic dan Spasial masih modul lama yang
-// menggambar sendiri (src/ui/*-game.ts); Memori sudah komponen React di sections/memory.
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { LOGIC_KINDS, LOGIC_LEVELS, LOGIC_NAME, SESSION_LENGTH, addLogicAttempt, levelSize, type LogicKind } from '../core/logic';
+// Beranda Memori, Logic, dan Spasial, serta layar hasil Logic dan Spasial.
+import { LOGIC_KINDS, LOGIC_LEVELS, LOGIC_NAME, SESSION_LENGTH, levelSize } from '../core/logic';
 import { MEMORY_KINDS, MEMORY_NAME, type MemoryKind } from '../core/memory';
 import { median } from '../core/progress';
-import {
-  SPATIAL_KINDS,
-  SPATIAL_LEVELS,
-  SPATIAL_NAME,
-  SPATIAL_SESSION,
-  addSpatialAttempt,
-  nextSpatialLevel,
-  type SpatialKind,
-} from '../core/spatial';
-import { ModeButton, ResultLayout, SharedModes, goHome, seconds } from '../app/common';
-import { useKeys } from '../app/keys';
-import { commit, getData, show, useAppState } from '../app/state';
-import { nextGameId, type Game } from '../app/screens';
+import { SPATIAL_KINDS, SPATIAL_LEVELS, SPATIAL_NAME, SPATIAL_SESSION } from '../core/spatial';
+import { ModeButton, ResultLayout, SharedModes, seconds } from '../app/common';
+import { show, useAppState } from '../app/state';
+import { startLogic, type LogicResult } from './logic/LogicGame';
 import { startMemory } from './memory/session';
-import { startLogicGame, type LogicResult } from '../ui/logic-game';
-import { startSpatialGame, type SpatialResult } from '../ui/spatial-game';
-
-/* ---------- memulai ---------- */
-
-export function startLogic(kind: LogicKind) {
-  show({
-    name: 'game',
-    id: nextGameId(),
-    game: 'logic',
-    launch: (root) =>
-      startLogicGame(
-        root,
-        kind,
-        () => getData().logic.levels[kind].level,
-        (attempt) => commit({ ...getData(), logic: addLogicAttempt(getData().logic, attempt) }),
-        (result) => show({ name: 'logic-result', result, shownAt: performance.now() }),
-        goHome,
-      ),
-  });
-}
-
-export function startSpatial(kind: SpatialKind) {
-  show({
-    name: 'game',
-    id: nextGameId(),
-    game: 'spatial',
-    launch: (root) =>
-      startSpatialGame(
-        root,
-        kind,
-        getData().spatial.levels[kind],
-        (attempt) => commit({ ...getData(), spatial: addSpatialAttempt(getData().spatial, attempt) }),
-        (result) => {
-          // Level dinilai hanya untuk sesi yang selesai.
-          const data = getData();
-          const correct = result.attempts.filter((a) => a.ok).length;
-          const levels = { ...data.spatial.levels, [kind]: nextSpatialLevel(result.level, correct) };
-          commit({ ...data, spatial: { ...data.spatial, levels } });
-          show({ name: 'spatial-result', result, shownAt: performance.now() });
-        },
-        goHome,
-      ),
-  });
-}
+import { startSpatial, type SpatialResult } from './spatial/SpatialGame';
 
 /** Tombol angka di beranda bagian ini; true kalau dipakai. */
 export function otherHomeKey(section: 'memory' | 'logic' | 'spatial', event: KeyboardEvent, pressed: string) {
@@ -155,34 +100,6 @@ export function SpatialHome() {
       <SharedModes />
     </nav>
   );
-}
-
-/* ---------- permainan lama di dalam React ---------- */
-
-export function GameHost({ launch }: { launch: (root: HTMLElement) => Game }) {
-  const host = useRef<HTMLDivElement>(null);
-  const game = useRef<Game | null>(null);
-
-  useLayoutEffect(() => {
-    const running = launch(host.current!);
-    game.current = running;
-    return () => running.stop();
-  }, [launch]);
-
-  // Timer diperlambat di tab tersembunyi, jadi sesi yang sedang menampilkan soal dibatalkan.
-  useEffect(() => {
-    const onHide = () => {
-      if (document.hidden && game.current?.presenting()) {
-        show({ name: 'home', notice: 'Sesi dibatalkan karena tab ditinggal saat soal tampil.' });
-      }
-    };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, []);
-
-  useKeys((event) => game.current?.key(event));
-  // display: contents, supaya isi permainan tetap anak langsung dari tata letak <main>.
-  return <div ref={host} className="host" />;
 }
 
 /* ---------- hasil ---------- */

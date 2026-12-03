@@ -258,7 +258,8 @@ main[data-screen='home'] {
   outline: none;
 }
 
-#answer[readonly] {
+/* Hanya kolom Math: kolom lain diwarnai lewat data-ok. */
+#answer:not(.memory-input)[readonly] {
   color: var(--error);
 }
 
@@ -797,6 +798,22 @@ button:disabled {
   cursor: default;
 }
 
+/* Urutan antrean di layar sentuh: ketuk nama dari depan ke belakang. */
+.name-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.name-picks button {
+  min-width: 4.5rem;
+  touch-action: manipulation;
+}
+
+.name-picks button:disabled {
+  opacity: 0.35;
+}
+
 .choice.chosen {
   border-color: var(--error);
 }
@@ -826,6 +843,29 @@ button:disabled {
 
   .modes {
     grid-template-columns: 1fr;
+  }
+
+  /* Empat pilihan lipat kertas jadi 2 x 2 supaya lubangnya tetap terbaca. */
+  .options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Sampai empat gambar langkah tetap satu baris. */
+  .steps {
+    gap: 0.5rem;
+  }
+
+  .steps figure {
+    width: min(7.5rem, 18dvh, 19vw);
+  }
+
+  .steps .sheet {
+    width: 100%;
+  }
+
+  .steps figcaption {
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 }
 
