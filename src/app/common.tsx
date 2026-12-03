@@ -55,7 +55,12 @@ export function Tabs() {
   const { section } = useAppState();
   return (
     <header className="top">
-      <h1>Latihan Otak</h1>
+      <div className="brand">
+        <h1>Latihan Otak</h1>
+        <button className="about-link" data-action="about" title="Tentang (T)" onClick={() => show({ name: 'about' })}>
+          ?<span className="visually-hidden"> Tentang app</span>
+        </button>
+      </div>
       <nav className="tabs" aria-label="Bagian">
         {TABS.map((tab) => (
           <button

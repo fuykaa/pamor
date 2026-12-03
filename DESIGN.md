@@ -26,18 +26,23 @@ Tidak ada animasi masuk atau transisi layar. Hanya tombol (120 ms) dan bar waktu
 
 ## Layout
 
-Satu kolom 46rem, target laptop. Tanpa framework UI; TypeScript vanilla.
+Satu kolom 46rem. Laptop dan ponsel (layar sentuh) setara. React tanpa framework UI.
+
+Di layar sentuh (`pointer: coarse`): petunjuk keyboard disembunyikan, keypad angka sendiri
+menggantikan keyboard ponsel, setiap Enter/Esc/spasi punya tombol, dan target sentuh minimal 44px.
+Layar bermain dan soal tidak boleh melebar ke samping; uji `ponsel*` memeriksanya.
 
 ## Grafik
 
 Satu seri per grafik, warna aksen, satu sumbu (akurasi dan waktu dipisah). Garis 2px, titik 8px,
-keterangan saat hover, tabel sebagai alternatif. Garis putus = level berubah.
+keterangan saat hover (diketuk di layar sentuh), tabel sebagai alternatif. Garis putus = level berubah.
 
 ## Aturan
 
-- Semua aksi bisa lewat keyboard dan tombol pintasannya terlihat.
+- Semua aksi bisa lewat keyboard (pintasannya terlihat di laptop) dan lewat sentuhan.
 - Tanpa emoji, tanpa ikon, tanpa suara.
 - Satu-satunya gambar: potret sintetis di latihan Kenalan.
+- Ikon app: empat kotak (empat bagian), satu menyala amber. Sumber `public/icon.svg`.
 
 ## Last updated
 
@@ -46,3 +51,4 @@ keterangan saat hover, tabel sebagai alternatif. Garis putus = level berubah.
 2026-12-03, tambah bagian Memori; beranda memakai tab Math / Memori.
 2026-12-03, tambah tab Logic.
 2026-12-03, tambah tab Spasial; gambar SVG memakai gradasi aksen untuk sisi kubus.
+2026-12-04, v2 React: tombol sentuh untuk semua latihan, Progress jadi komponen, halaman Tentang, ikon PWA.

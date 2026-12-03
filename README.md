@@ -1,80 +1,159 @@
 # Latihan Otak
 
-Latihan mental math, memori, logic, dan spasial. Dibangun dengan React, TypeScript, dan Vite;
-bisa dipakai dengan keyboard di laptop atau layar sentuh di ponsel. Berjalan di browser, tanpa server backend.
+Latihan singkat untuk mental math, memori, logic, dan spasial. Soal dibuat otomatis dan levelnya
+menyesuaikan kemampuan. Bisa dimainkan dengan keyboard di laptop atau layar sentuh di ponsel,
+dipasang sebagai app (PWA), dan jalan tanpa internet. Semua data tersimpan di perangkat: tanpa akun,
+tanpa server.
+
+<p>
+  <img src="docs/laptop-beranda.png" alt="Beranda di laptop: empat operasi dengan levelnya dan menu latihan" width="62%" />
+  <img src="docs/ponsel-kenalan.png" alt="Latihan Kenalan di ponsel: wajah dan kolom tebak nama" width="28%" />
+</p>
+
+## Isi
+
+| Bagian | Latihan |
+|---|---|
+| Math | Daily, Rush 60 detik, Weakness drill, Custom; 4 operasi masing-masing 5 level |
+| Memori | Digit span maju dan mundur, N-back, recall kata, Kenalan (hafal wajah dan nama) |
+| Logic | Ksatria vs pembohong, puzzle urutan antrean |
+| Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas |
+
+Ada juga grafik Progress per hari, statistik per skill, dan ekspor/impor cadangan data.
+
+## Studi kasus
+
+### Masalahnya
+
+Pemilik proyek, seorang mahasiswa, merasa kemampuan dasar seperti berhitung di kepala dan menalar soal
+mulai tumpul karena terbiasa bertanya ke AI. Yang dibutuhkan adalah latihan harian singkat yang soalnya
+tidak habis, tingkat kesulitannya pas, dan bisa dibuka kapan saja.
+
+### Keputusan utama
+
+**Soal dibangkitkan, bukan diambil dari bank soal.** Masalahnya, soal buatan mesin bisa salah kunci atau
+punya lebih dari satu jawaban. Maka setiap jenis soal punya penjaminnya sendiri:
+
+- Logic: setiap soal diperiksa pemecah yang mencoba semua kemungkinan. Soal hanya dipakai kalau
+  solusinya tepat satu.
+- Rotasi: bentuk dipilih yang kiral dan tanpa simetri putar (dicek terhadap semua rotasinya, 24 untuk
+  susunan kubus), jadi "sama" dan "cermin" tidak pernah tertukar.
+- Lipat kertas: jawaban dihitung dengan mensimulasikan lipatan. Dua pengecoh punya jumlah lubang dan
+  simetri yang sama dengan jawaban, jadi jawaban tidak bisa ditebak hanya dengan menghitung lubang. Satu
+  pengecoh lagi meniru kesalahan umum saat membuka lipatan.
+
+**Level adaptif per skill.** Math dinilai tiap 10 jawaban (akurasi dan kecepatan), logic dari benar atau
+salah beruntun, spasial per sesi. Weakness drill memilih soal dari skill yang sering salah atau lambat.
+
+**Data di perangkat, tanpa akun.** Tidak ada server berarti tidak ada biaya, tidak ada data pribadi yang
+dikumpulkan, dan app tetap jalan offline. Konsekuensinya, progres tidak sinkron antar perangkat. Sebagai
+gantinya ada ekspor dan impor cadangan, dan isi berkas impor divalidasi ketat.
+
+**Dari laptop ke ponsel.** Versi pertama ditulis dengan TypeScript biasa, khusus laptop dan keyboard.
+Supaya bisa dicoba teman lewat ponsel, app ditulis ulang dengan React secara bertahap: Math dulu, lalu
+Memori, lalu Logic dan Spasial. Uji browser versi lama dipakai sebagai pengaman dan tidak diubah selama
+penulisan ulang. Kalau uji lama tetap lolos, perilaku di laptop tidak berubah. Di ponsel, setiap aksi
+yang dulu butuh Enter, spasi, atau Esc mendapat tombol sendiri: keypad angka, tombol "Sama" untuk N-back,
+dan nama yang diketuk berurutan untuk puzzle antrean.
+
+<p>
+  <img src="docs/ponsel-urutan.png" alt="Puzzle urutan di ponsel: nama diketuk dari depan ke belakang" width="30%" />
+  <img src="docs/ponsel-lipat-kertas.png" alt="Lipat kertas level 5 di ponsel: tiga lipatan, empat pilihan" width="30%" />
+</p>
+
+**Offline tanpa dependensi tambahan.** Service worker-nya ditulis sendiri (sekitar 40 baris, lihat
+`src/sw.js` dan plugin di `vite.config.ts`). Semua berkas hasil build, termasuk 479 wajah untuk latihan
+Kenalan, disimpan saat app pertama dibuka. Nama cache diturunkan dari isi build, jadi versi baru terpasang
+sendiri. Versi baru tidak diaktifkan di tengah sesi, melainkan saat app dibuka berikutnya.
+
+### Pengujian
+
+- **128 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
+- **264 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
+  Chrome DevTools Protocol tanpa library uji), dibagi ke 10 skenario untuk laptop, ponsel, dan offline.
+- Uji browser **memecahkan soal dari apa yang tampil di layar**, tidak membaca kunci dari kode. Pemecah
+  logic membaca kalimat soal, pemeriksa rotasi mengukur posisi kotak di layar, dan pemeriksa lipat kertas
+  melipat ulang dari gambar. Dengan begitu, teks, gambar, dan kunci terbukti saling cocok.
+- Uji offline benar-benar mematikan server uji, lalu memastikan app tetap terbuka dan wajah Kenalan tetap
+  tampil.
+
+Beberapa bug yang tertangkap dengan cara ini:
+
+- Pengecoh lipat kertas bisa ditebak dengan menghitung lubang.
+- Jawaban memori yang benar tampil merah.
+- Di ponsel tidak ada cara berhenti dari latihan.
+- Service worker memperlambat setiap pemuatan halaman dari sekitar 160 ms menjadi 500 ms. Setelah
+  perbaikan, pemuatannya sekitar 90 ms.
+
+### Keterbatasan
+
+- Belum ada sinkronisasi antar perangkat.
+- Dampaknya nyata tapi spesifik: kamu jadi lebih cepat di jenis soal yang dilatih. Riset belum
+  menunjukkan bahwa latihan semacam ini menaikkan kecerdasan secara umum. Halaman Tentang di app
+  menyebutkan ini apa adanya.
+- Pengujian ponsel otomatis memakai emulasi layar sentuh, belum perangkat sungguhan.
+
+### Cara dibuat
+
+Kode ditulis dengan bantuan asisten AI (Claude Code). Arah produk, prioritas, dan uji coba ditentukan
+pemilik proyek.
 
 ## Menjalankan
-
-Klik dua kali pintasan **Latihan Otak** di desktop (atau `Latihan Otak.cmd` di folder ini).
-Jendela yang muncul di taskbar adalah server-nya; tutup jendela itu untuk berhenti.
-
-Lewat terminal:
 
     npm install     # sekali saja
     npm start       # membuka http://localhost:5199
 
-Hentikan dengan Ctrl+C di terminal.
+Di Windows bisa juga klik dua kali `Latihan Otak.cmd`. Jendela yang muncul adalah server-nya; tutup
+jendela itu untuk berhenti.
 
-## Tombol
+Untuk mencoba dari ponsel di Wi-Fi yang sama, jalankan `npm run dev -- --host` lalu buka alamat
+"Network" yang tampil. Selama perintah itu jalan, app bisa dibuka siapa pun di jaringan tersebut.
 
-| Layar | Tombol |
-|---|---|
-| Beranda | 1-4 pilih operasi, H Daily, R Rush, D Weakness drill, C Custom, P Progress, S Statistik |
-| Custom | 1-4 pilih operasi, Enter mulai, J jadikan level saya, Esc beranda |
-| Bermain | angka lalu Enter, Esc berhenti |
-| Hasil | Enter main lagi, Esc beranda |
-| Beranda | M bagian Math, E bagian Memori, L bagian Logic, A bagian Spasial |
-| Beranda Spasial | 1 rotasi 2D, 2 rotasi 3D, 3 lipat kertas, P Progress, S cadangan |
-| Beranda Logic | 1 ksatria vs pembohong, 2 puzzle urutan, P Progress, S cadangan |
-| Beranda Memori | 1 span maju, 2 span mundur, 3 N-back, 4 recall kata, 5 Kenalan, P Progress, S cadangan |
-| Statistik | E ekspor, I impor, Esc beranda |
+### Membuat versi online
+
+    npm run build   # hasilnya di folder dist/
+
+Isi `dist/` adalah situs statis biasa dan bisa ditaruh di hosting statis mana pun (GitHub Pages,
+Netlify, Cloudflare Pages), termasuk di subfolder. Service worker hanya aktif di hasil build, tidak saat
+`npm start`.
 
 ## Aturan main
 
-- Level 1-5 terpisah per operasi, dinilai tiap 10 jawaban:
-  akurasi minimal 90% dan cukup cepat naik, di bawah 70% turun.
-- Batas "cepat" awalnya tebakan, lalu mengikuti waktu tengahmu setelah 30 jawaban benar.
-- Weakness drill: 20 soal, sekitar 70% dari skill yang salah atau lambat.
-- Daily: 30 soal (20 campuran 4 operasi, 10 dari kelemahan). Hanya percobaan pertama tiap hari
-  yang dicatat; kalau terhenti bisa dilanjutkan. Streak boleh bolong satu hari.
-- Custom: level, operasi, dan lama bebas. Tidak mengubah level maupun rekor Rush. Soal Custom di atas
-  levelmu tidak masuk daftar kelemahan, jadi tidak muncul di Drill dan Daily.
-- Progress: grafik per hari dari Rush dan Daily, 30 hari terakhir yang ada datanya.
+- **Math:** level 1-5 per operasi, dinilai tiap 10 jawaban. Naik kalau minimal 9 benar dan cukup cepat,
+  turun kalau kurang dari 7 benar. Batas "cepat" awalnya perkiraan, lalu mengikuti waktu tengahmu setelah
+  30 jawaban benar.
+- **Daily:** 30 soal (20 campuran, 10 dari kelemahan). Hanya percobaan pertama tiap hari yang dicatat.
+  Streak boleh bolong satu hari.
+- **Custom:** tidak mengubah level atau rekor. Soal di atas levelmu tidak masuk daftar kelemahan.
+- **Digit span:** mulai 3 angka, selesai setelah dua kali gagal di panjang yang sama.
+- **N-back:** 20 huruf dinilai, 6 di antaranya target. Akurasi dihitung sebagai rata-rata ketepatan pada
+  target dan bukan target, jadi diam saja atau menekan terus sama-sama dapat 50%.
+- **Recall kata dan Kenalan:** jumlahnya bertambah kalau 80% teringat, berkurang kalau di bawah 50%.
+  Kenalan memakai 5 hitungan selingan sebelum menebak nama.
+- **Logic:** 5 soal per sesi. Naik setelah 3 benar beruntun, turun setelah 2 salah beruntun.
+- **Spasial:** 10 soal per sesi. Naik kalau 9 ke atas benar, turun kalau 6 ke bawah.
+- Sesi memori yang dibatalkan (Esc, Berhenti, atau tab ditinggal saat soal tampil) tidak dicatat. Soal
+  logic dan spasial dicatat begitu dijawab.
 
-## Latihan memori
-
-- Digit span: mulai 3 angka, benar bertambah satu, selesai setelah gagal dua kali di panjang yang sama.
-- N-back: 20 huruf dinilai, 6 di antaranya target. Akurasi = rata-rata ketepatan pada target dan
-  bukan target. Minimal 85% N naik, di bawah 70% turun.
-- Recall kata: mulai 8 kata, 2 detik per kata. Teringat 80% ke atas bertambah 2, di bawah 50% berkurang 2.
-- Kenalan: mulai 4 orang, 5 detik tiap orang, lalu 5 hitungan selingan sebelum menebak nama.
-  Teringat 80% ke atas bertambah 1 orang, di bawah 50% berkurang 1.
-  Wajahnya sintetis (lihat `src/assets/wajah/LISENSI.md`).
-- Sesi yang dibatalkan (Esc atau tab ditinggal saat soal tampil) tidak dicatat.
-
-## Latihan logic
-
-- Satu sesi 5 soal, tanpa timer. Tiap soal punya tepat satu solusi (dicek dengan mencoba semua kemungkinan).
-- Level 1-5 per latihan: 3 benar beruntun naik, 2 salah beruntun turun.
-- Tiap soal dicatat begitu dijawab.
-
-## Latihan spasial
-
-- Satu sesi 10 soal. Rotasi: sama atau cermin (panah kiri/kanan). Lipat kertas: pilih 1-4.
-- Level 1-5 dinilai di akhir sesi: 9 benar ke atas naik, 6 ke bawah turun.
-- Bentuk dipilih yang kiral dan tanpa simetri putar, jadi jawabannya tidak pernah ganda.
+Daftar tombol keyboard ada di halaman Tentang (tekan T di beranda).
 
 ## Data
 
-Tersimpan di localStorage browser untuk alamat `localhost:5199`. Pakai browser yang sama,
-dan ekspor cadangan sesekali: menghapus data browser ikut menghapus progres.
+Tersimpan di localStorage browser, terikat ke alamat situsnya (versi lokal: `localhost:5199`). Menghapus
+data browser ikut menghapus progres, jadi ekspor cadangan sesekali dari halaman Statistik.
 
 ## Pengembangan
 
-    npm test                    # tes logika (cepat)
-    npm run test:e2e            # uji di browser, beberapa menit; butuh Edge atau Chrome
-    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial, ponsel, ponsel-memori, ponsel-soal
+    npm test                    # tes unit (cepat)
+    npm run typecheck
+    npm run test:e2e            # uji browser, beberapa menit; butuh Edge atau Chrome
+    npm run test:e2e -- logic   # sebagian: tahap1, mode-math, memori, kenalan, logic, spasial,
+                                #           ponsel, ponsel-memori, ponsel-soal, offline
     npm run build
 
-Uji browser memakai port 5198 dan 9333, dan profil browser sementara, jadi progresmu tidak tersentuh.
+Uji browser memakai port 5198 dan 9333, serta profil browser sementara, jadi progresmu tidak tersentuh.
 Tambahkan `--simpan` untuk menyimpan tangkapan layarnya.
+
+Struktur singkat: `src/core` berisi logika murni (generator, penilaian, pemecah soal) tanpa React.
+`src/sections` berisi layar per bagian, dan `src/app` berisi state, penangan keyboard, dan komponen
+bersama. Wajah ada di `src/assets/wajah`; sumber dan lisensinya di `LISENSI.md` di folder itu.

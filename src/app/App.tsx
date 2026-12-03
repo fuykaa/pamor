@@ -1,6 +1,6 @@
 import { Notice, TAB_KEYS, Tabs } from './common';
 import { ignorable, useKeys } from './keys';
-import { setSection, useAppState } from './state';
+import { setSection, show, useAppState } from './state';
 import type { Screen } from './screens';
 import { CustomScreen, MathHome, MathResult, PlayScreen, mathHomeKey } from '../sections/math/MathScreens';
 import { LogicGame } from '../sections/logic/LogicGame';
@@ -17,6 +17,7 @@ import { MemoryGame } from '../sections/memory/MemoryGame';
 import { MemoryResultScreen } from '../sections/memory/MemoryResult';
 import { StatsScreen } from '../sections/stats/StatsScreen';
 import { ProgressScreen } from '../sections/progress/ProgressScreen';
+import { AboutScreen } from '../sections/AboutScreen';
 
 function Home({ notice }: { notice?: string }) {
   const { section } = useAppState();
@@ -24,6 +25,7 @@ function Home({ notice }: { notice?: string }) {
     if (ignorable(event)) return;
     const pressed = event.key.toLowerCase();
     if (TAB_KEYS[pressed]) setSection(TAB_KEYS[pressed]);
+    else if (pressed === 't') show({ name: 'about' });
     else if (section === 'math') mathHomeKey(event, pressed);
     else otherHomeKey(section, event, pressed);
   });
@@ -58,6 +60,8 @@ function Current({ screen }: { screen: Screen }) {
       return <StatsScreen notice={screen.notice} pending={screen.pending} />;
     case 'progress':
       return <ProgressScreen />;
+    case 'about':
+      return <AboutScreen />;
     case 'memory':
       return <MemoryGame key={screen.id} kind={screen.kind} />;
     case 'logic':

@@ -16,6 +16,7 @@ export type Screen =
   | { name: 'stats'; notice?: string; pending?: AppData }
   | { name: 'custom'; notice?: string }
   | { name: 'progress' }
+  | { name: 'about' }
   | { name: 'memory'; id: number; kind: MemoryKind }
   | { name: 'logic'; id: number; kind: LogicKind }
   | { name: 'spatial'; id: number; kind: SpatialKind }

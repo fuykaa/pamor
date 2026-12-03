@@ -10,7 +10,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBrowser } from './harness.mjs';
 
-const SUITES = ['tahap1', 'mode-math', 'memori', 'kenalan', 'logic', 'spasial', 'ponsel', 'ponsel-memori', 'ponsel-soal'];
+const SUITES = ['tahap1', 'mode-math', 'memori', 'kenalan', 'logic', 'spasial', 'ponsel', 'ponsel-memori', 'ponsel-soal', 'offline'];
 
 const args = process.argv.slice(2);
 const keep = args.includes('--simpan');
@@ -45,8 +45,12 @@ const TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
 };
+// Uji offline mematikan server ini sementara: koneksi diputus seperti jaringan hilang.
+let down = false;
 const server = createServer((req, res) => {
+  if (down) return req.socket.destroy();
   const path = resolve(dist, '.' + (req.url === '/' ? '/index.html' : decodeURIComponent(req.url.split('?')[0])));
   if (!path.startsWith(dist + sep) || !existsSync(path)) return res.writeHead(404).end();
   res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' });
@@ -74,10 +78,11 @@ try {
       continue;
     }
     try {
-      await suite(h);
+      await suite({ ...h, setServerDown: (value) => (down = value) });
     } catch (error) {
       h.check(`berhenti karena galat: ${error.message}`, false);
     } finally {
+      down = false;
       await h.close();
     }
     passed += h.result().passed;

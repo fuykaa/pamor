@@ -11,3 +11,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Hanya di hasil build: saat pengembangan, service worker akan menyajikan kode lama dari cache.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch((error) => console.warn('Mode offline tidak aktif:', error));
+  });
+}
