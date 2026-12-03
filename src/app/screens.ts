@@ -1,7 +1,8 @@
 import type { AppData } from '../core/store';
 import type { Play } from '../sections/math/play';
 import type { LogicResult } from '../ui/logic-game';
-import type { MemoryResult } from '../ui/memory-game';
+import type { MemoryKind } from '../core/memory';
+import type { MemoryResult } from '../sections/memory/session';
 import type { SpatialResult } from '../ui/spatial-game';
 
 export type Section = 'math' | 'memory' | 'logic' | 'spatial';
@@ -21,7 +22,8 @@ export type Screen =
   | { name: 'stats'; notice?: string; pending?: AppData }
   | { name: 'custom'; notice?: string }
   | { name: 'progress' }
-  | { name: 'game'; id: number; game: Exclude<Section, 'math'>; launch: (root: HTMLElement) => Game }
+  | { name: 'memory'; id: number; kind: MemoryKind }
+  | { name: 'game'; id: number; game: 'logic' | 'spatial'; launch: (root: HTMLElement) => Game }
   | { name: 'memory-result'; result: MemoryResult; shownAt: number }
   | { name: 'logic-result'; result: LogicResult; shownAt: number }
   | { name: 'spatial-result'; result: SpatialResult; shownAt: number };

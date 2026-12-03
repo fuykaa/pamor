@@ -531,6 +531,15 @@ main[data-game='memory'] #feedback {
   text-align: center;
 }
 
+/* Jawaban yang sudah dikirim diwarnai sesuai benar atau salahnya, bukan selalu merah. */
+#answer.memory-input[data-ok='true'] {
+  color: var(--success);
+}
+
+#answer.memory-input[data-ok='false'] {
+  color: var(--error);
+}
+
 .chips {
   list-style: none;
   display: flex;
@@ -559,6 +568,28 @@ main[data-game='memory'] #feedback {
 .name {
   min-height: 3.5rem;
   font: 600 2.25rem/1.5 var(--sans);
+}
+
+.touch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.touch-actions button,
+.stage > button {
+  min-width: 9rem;
+  touch-action: manipulation;
+}
+
+/* Tombol N-back: target besar, karena tiap huruf hanya 2,5 detik. */
+.stage > .match {
+  width: min(100%, 20rem);
+  min-height: 5rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+  user-select: none;
 }
 
 .stimulus.small {

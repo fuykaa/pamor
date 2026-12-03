@@ -8,11 +8,12 @@ import {
   LogicHome,
   LogicResultScreen,
   MemoryHome,
-  MemoryResultScreen,
   SpatialHome,
   SpatialResultScreen,
   otherHomeKey,
 } from '../sections/others';
+import { MemoryGame } from '../sections/memory/MemoryGame';
+import { MemoryResultScreen } from '../sections/memory/MemoryResult';
 import { StatsScreen } from '../sections/stats/StatsScreen';
 import {
   logicProgressBody,
@@ -92,6 +93,8 @@ function Current({ screen }: { screen: Screen }) {
       return <StatsScreen notice={screen.notice} pending={screen.pending} />;
     case 'progress':
       return <ProgressScreen />;
+    case 'memory':
+      return <MemoryGame key={screen.id} kind={screen.kind} />;
     case 'game':
       return <GameHost key={screen.id} launch={screen.launch} />;
     case 'memory-result':
@@ -105,7 +108,7 @@ function Current({ screen }: { screen: Screen }) {
 
 export function App() {
   const { screen, storageError } = useAppState();
-  const game = screen.name === 'game' ? screen.game : undefined;
+  const game = screen.name === 'game' ? screen.game : screen.name === 'memory' ? 'memory' : undefined;
   return (
     <main id="app" data-screen={game ? 'play' : screen.name} data-game={game}>
       <p id="storage-error" className="notice error" role="alert" hidden={!storageError}>

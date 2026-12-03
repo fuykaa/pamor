@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { DAILY_LENGTH, dayKey, isDailyDone, streak } from '../../core/daily';
 import { LEVEL_INFO, MAX_LEVEL, OPS, OP_NAME, OP_SYMBOL, formatNumber } from '../../core/generator';
 import { FORMATS, type Format } from '../../core/store';
 import { Kbd, ModeButton, Notice, ResultLayout, goHome, seconds } from '../../app/common';
 import { ignorable, useKeys } from '../../app/keys';
+import { Keypad, PlayHint, applyKeypad, useTouch, type KeypadKey } from '../../app/touch';
 import { getData, show, useAppState } from '../../app/state';
 import {
   DRILL_LENGTH,
@@ -136,7 +137,6 @@ export function mathHomeKey(event: KeyboardEvent, pressed: string): boolean {
 
 /* ---------- bermain ---------- */
 
-const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'hapus', '0', 'ok'] as const;
 const MAX_DIGITS = 12;
 
 export function PlayScreen({ play }: { play: Play }) {
@@ -145,7 +145,7 @@ export function PlayScreen({ play }: { play: Play }) {
   const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // Di layar sentuh, keyboard bawaan ponsel diganti keypad sendiri yang selalu punya tombol OK.
-  const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
+  const touch = useTouch();
 
   useEffect(() => {
     if (!play.durationMs) return;
@@ -179,11 +179,9 @@ export function PlayScreen({ play }: { play: Play }) {
     next();
   }
 
-  function tap(key: (typeof KEYPAD)[number]) {
+  function tap(key: KeypadKey) {
     if (key === 'ok') return submit();
-    if (play.paused) return;
-    if (key === 'hapus') setValue((v) => v.slice(0, -1));
-    else setValue((v) => (v + key).slice(0, MAX_DIGITS));
+    if (!play.paused) setValue((v) => applyKeypad(v, key, MAX_DIGITS));
   }
 
   useKeys((event) => {
@@ -239,34 +237,12 @@ export function PlayScreen({ play }: { play: Play }) {
         <p id="feedback" role="status" aria-live="polite" data-ok={feedback ? String(feedback.ok) : undefined}>
           {feedback?.text}
         </p>
-        {touch && (
-          <div className="keypad">
-            {KEYPAD.map((key) => (
-              <button
-                key={key}
-                className={key === 'ok' ? 'primary' : undefined}
-                // Fokus tetap di kolom jawaban.
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => tap(key)}
-              >
-                {key === 'hapus' ? 'Hapus' : key === 'ok' ? (play.paused ? 'Lanjut' : 'OK') : key}
-              </button>
-            ))}
-          </div>
-        )}
+        {touch && <Keypad okLabel={play.paused ? 'Lanjut' : 'OK'} onKey={tap} />}
       </div>
-      {touch ? (
-        // Ponsel tidak punya Esc, jadi berhenti lewat tombol.
-        <p id="hint">
-          <button data-action="home" onClick={goHome}>
-            Berhenti
-          </button>
-        </p>
-      ) : (
-        <p id="hint" className="muted">
-          {play.paused ? 'Enter untuk lanjut, Esc untuk berhenti' : 'Enter untuk jawab, Esc untuk berhenti'}
-        </p>
-      )}
+      <PlayHint
+        touch={touch}
+        text={play.paused ? 'Enter untuk lanjut, Esc untuk berhenti' : 'Enter untuk jawab, Esc untuk berhenti'}
+      />
     </>
   );
 }

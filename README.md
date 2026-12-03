@@ -72,8 +72,8 @@ dan ekspor cadangan sesekali: menghapus data browser ikut menghapus progres.
 ## Pengembangan
 
     npm test                    # tes logika (cepat)
-    npm run test:e2e            # uji di browser, sekitar 5 menit; butuh Edge atau Chrome
-    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial, ponsel
+    npm run test:e2e            # uji di browser, beberapa menit; butuh Edge atau Chrome
+    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial, ponsel, ponsel-memori
     npm run build
 
 Uji browser memakai port 5198 dan 9333, dan profil browser sementara, jadi progresmu tidak tersentuh.

@@ -1,8 +1,8 @@
-// Memori, Logic, dan Spasial. Permainannya masih modul lama yang menggambar sendiri
-// (src/ui/*-game.ts); beranda dan layar hasilnya sudah komponen React.
+// Beranda Memori, Logic, dan Spasial. Permainan Logic dan Spasial masih modul lama yang
+// menggambar sendiri (src/ui/*-game.ts); Memori sudah komponen React di sections/memory.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { LOGIC_KINDS, LOGIC_LEVELS, LOGIC_NAME, SESSION_LENGTH, addLogicAttempt, levelSize, type LogicKind } from '../core/logic';
-import { MEMORY_KINDS, MEMORY_NAME, addSession, type MemoryKind } from '../core/memory';
+import { MEMORY_KINDS, MEMORY_NAME, type MemoryKind } from '../core/memory';
 import { median } from '../core/progress';
 import {
   SPATIAL_KINDS,
@@ -17,31 +17,11 @@ import { ModeButton, ResultLayout, SharedModes, goHome, seconds } from '../app/c
 import { useKeys } from '../app/keys';
 import { commit, getData, show, useAppState } from '../app/state';
 import { nextGameId, type Game } from '../app/screens';
+import { startMemory } from './memory/session';
 import { startLogicGame, type LogicResult } from '../ui/logic-game';
-import { startMemoryGame, type MemoryResult } from '../ui/memory-game';
 import { startSpatialGame, type SpatialResult } from '../ui/spatial-game';
 
 /* ---------- memulai ---------- */
-
-export function startMemory(kind: MemoryKind) {
-  show({
-    name: 'game',
-    id: nextGameId(),
-    game: 'memory',
-    launch: (root) =>
-      startMemoryGame(
-        root,
-        kind,
-        getData().memory,
-        (result) => {
-          const data = getData();
-          commit({ ...data, memory: addSession(data.memory, result.session, result.faces) });
-          show({ name: 'memory-result', result, shownAt: performance.now() });
-        },
-        goHome,
-      ),
-  });
-}
 
 export function startLogic(kind: LogicKind) {
   show({
@@ -193,7 +173,7 @@ export function GameHost({ launch }: { launch: (root: HTMLElement) => Game }) {
   useEffect(() => {
     const onHide = () => {
       if (document.hidden && game.current?.presenting()) {
-        show({ name: 'home', notice: 'Sesi memori dibatalkan karena tab ditinggal saat soal tampil.' });
+        show({ name: 'home', notice: 'Sesi dibatalkan karena tab ditinggal saat soal tampil.' });
       }
     };
     document.addEventListener('visibilitychange', onHide);
@@ -206,33 +186,6 @@ export function GameHost({ launch }: { launch: (root: HTMLElement) => Game }) {
 }
 
 /* ---------- hasil ---------- */
-
-export function MemoryResultScreen({ result, shownAt }: { result: MemoryResult; shownAt: number }) {
-  const { data } = useAppState();
-  const { kind } = result.session;
-  const next =
-    kind === 'nback'
-      ? `Sesi berikutnya ${data.memory.nback}-back.`
-      : kind === 'words'
-        ? `Sesi berikutnya ${data.memory.words} kata.`
-        : kind === 'names'
-          ? `Sesi berikutnya ${data.memory.names} orang.`
-          : '';
-  return (
-    <ResultLayout
-      title={`${MEMORY_NAME[kind]} selesai`}
-      score={result.headline}
-      unit={result.unit}
-      note={next}
-      againAction="memory-again"
-      shownAt={shownAt}
-      onAgain={() => startMemory(kind)}
-    >
-      {/* Detail dibuat oleh memory-game.ts; teks ketikan pengguna sudah di-escape di sana. */}
-      <section dangerouslySetInnerHTML={{ __html: result.detail }} />
-    </ResultLayout>
-  );
-}
 
 export function LogicResultScreen({ result, shownAt }: { result: LogicResult; shownAt: number }) {
   const { data } = useAppState();
