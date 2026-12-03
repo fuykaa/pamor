@@ -2,7 +2,7 @@ import { MEMORY_NAME } from '../../core/memory';
 import { nameMatches } from '../../core/names';
 import { ResultLayout } from '../../app/common';
 import { useAppState } from '../../app/state';
-import { faceUrl } from '../../ui/faces';
+import { faceUrl } from './faces';
 import { startMemory, type MemoryDetail, type MemoryResult } from './session';
 
 function Chips({ title, words }: { title: string; words: string[] }) {

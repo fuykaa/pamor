@@ -62,11 +62,6 @@ h2 {
   display: none !important;
 }
 
-/* Pembungkus yang tidak ikut tata letak: isinya dianggap anak langsung dari <main>. */
-.host {
-  display: contents;
-}
-
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -472,7 +467,9 @@ svg .tip {
 }
 
 .point:hover .tip,
-.point:hover .cursor {
+.point:hover .cursor,
+.point.active .tip,
+.point.active .cursor {
   opacity: 1;
 }
 

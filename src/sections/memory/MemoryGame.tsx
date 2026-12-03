@@ -22,7 +22,7 @@ import { goHome } from '../../app/common';
 import { useKeys } from '../../app/keys';
 import { getData, show } from '../../app/state';
 import { Keypad, PlayHint, TouchButton, applyKeypad, useTouch, type KeypadKey } from '../../app/touch';
-import { FACE_IDS, faceUrl } from '../../ui/faces';
+import { FACE_IDS, faceUrl } from './faces';
 import { finishMemory } from './session';
 
 interface Timing {

@@ -1,5 +1,5 @@
 // Semua gambar di folder wajah ikut terpakai; menambah wajah cukup dengan menaruh berkasnya.
-const files = import.meta.glob<string>('../assets/wajah/*.{webp,jpg,jpeg,png}', {
+const files = import.meta.glob<string>('../../assets/wajah/*.{webp,jpg,jpeg,png}', {
   eager: true,
   query: '?url',
   import: 'default',

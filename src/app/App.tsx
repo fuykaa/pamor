@@ -1,4 +1,4 @@
-import { Kbd, Notice, TAB_KEYS, Tabs, goHome } from './common';
+import { Notice, TAB_KEYS, Tabs } from './common';
 import { ignorable, useKeys } from './keys';
 import { setSection, useAppState } from './state';
 import type { Screen } from './screens';
@@ -16,12 +16,7 @@ import {
 import { MemoryGame } from '../sections/memory/MemoryGame';
 import { MemoryResultScreen } from '../sections/memory/MemoryResult';
 import { StatsScreen } from '../sections/stats/StatsScreen';
-import {
-  logicProgressBody,
-  memoryProgressBody,
-  progressBody,
-  spatialProgressBody,
-} from '../ui/progress-view';
+import { ProgressScreen } from '../sections/progress/ProgressScreen';
 
 function Home({ notice }: { notice?: string }) {
   const { section } = useAppState();
@@ -45,37 +40,6 @@ function Home({ notice }: { notice?: string }) {
         <SpatialHome />
       )}
       <Notice text={notice} />
-    </>
-  );
-}
-
-const PROGRESS_TITLE = { math: 'math', memory: 'memori', logic: 'logic', spatial: 'spasial' };
-
-function ProgressScreen() {
-  const { data, section } = useAppState();
-  useKeys((event) => {
-    if (!ignorable(event) && event.key === 'Escape') goHome();
-  });
-  // Grafiknya masih dibuat sebagai teks SVG; akan jadi komponen di tahap berikutnya.
-  const body =
-    section === 'spatial'
-      ? spatialProgressBody(data.spatial.attempts)
-      : section === 'memory'
-        ? memoryProgressBody(data.memory.sessions)
-        : section === 'logic'
-          ? logicProgressBody(data.logic.attempts)
-          : progressBody(data.attempts, data.dailies);
-  return (
-    <>
-      <header>
-        <h1>Progress {PROGRESS_TITLE[section]}</h1>
-      </header>
-      <div className="host" dangerouslySetInnerHTML={{ __html: body }} />
-      <div className="actions">
-        <button data-action="home" onClick={goHome}>
-          <Kbd>Esc</Kbd> Beranda
-        </button>
-      </div>
     </>
   );
 }
