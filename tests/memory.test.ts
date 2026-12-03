@@ -125,6 +125,15 @@ describe('catatan memori', () => {
     expect(memoryTrend(sessions, 'span-f')[0].value).toBe(5);
   });
 
+  it('data memori sebelum ada Kenalan tetap terbaca utuh', () => {
+    const data = emptyData();
+    data.memory = addSession(data.memory, { t, kind: 'words', level: 8, score: 7 });
+    const old = JSON.parse(JSON.stringify(data));
+    delete old.memory.names;
+    delete old.memory.seen;
+    expect(parseData(JSON.stringify(old)).memory).toEqual(data.memory);
+  });
+
   it('data tanpa bagian memori tetap terbaca, isi aneh ditolak', () => {
     const old = emptyData() as unknown as Record<string, unknown>;
     delete old.memory;

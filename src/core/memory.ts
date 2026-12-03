@@ -1,8 +1,9 @@
 import { dayKey, TREND_DAYS } from './daily';
+import { FACES_START, SEEN_LIMIT, nextFaceCount } from './names';
 import { pick, randInt, type Rng } from './rng';
 import { WORDS } from './words';
 
-export const MEMORY_KINDS = ['span-f', 'span-b', 'nback', 'words'] as const;
+export const MEMORY_KINDS = ['span-f', 'span-b', 'nback', 'words', 'names'] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
 export const MEMORY_NAME: Record<MemoryKind, string> = {
@@ -10,14 +11,15 @@ export const MEMORY_NAME: Record<MemoryKind, string> = {
   'span-b': 'Digit span mundur',
   nback: 'N-back',
   words: 'Recall kata',
+  names: 'Kenalan',
 };
 
 export interface MemorySession {
   t: number;
   kind: MemoryKind;
-  /** Digit span: panjang terbanyak. N-back: akurasi 0..1. Kata: banyaknya yang teringat. */
+  /** Digit span: panjang terbanyak. N-back: akurasi 0..1. Kata dan Kenalan: yang teringat. */
   score: number;
-  /** Digit span: sama dengan score. N-back: N. Kata: panjang daftar. */
+  /** Digit span: sama dengan score. N-back: N. Kata: panjang daftar. Kenalan: banyak orang. */
   level: number;
 }
 
@@ -27,11 +29,21 @@ export interface MemoryData {
   nback: number;
   /** Banyaknya kata untuk sesi recall berikutnya. */
   words: number;
+  /** Banyaknya orang untuk sesi Kenalan berikutnya. */
+  names: number;
+  /** Berkas wajah yang baru dipakai, supaya tidak cepat terulang. */
+  seen: string[];
 }
 
 export const MAX_SESSIONS = 3000;
 
-export const emptyMemory = (): MemoryData => ({ sessions: [], nback: 1, words: 8 });
+export const emptyMemory = (): MemoryData => ({
+  sessions: [],
+  nback: 1,
+  words: 8,
+  names: FACES_START,
+  seen: [],
+});
 
 /* ---------- digit span ---------- */
 
@@ -163,8 +175,17 @@ export function nextWordCount(count: number, recalled: number): number {
 
 /* ---------- catatan ---------- */
 
-export function addSession(memory: MemoryData, session: MemorySession): MemoryData {
-  const next = { ...memory, sessions: [...memory.sessions, session].slice(-MAX_SESSIONS) };
+export function addSession(
+  memory: MemoryData,
+  session: MemorySession,
+  faces: string[] = [],
+): MemoryData {
+  const next = {
+    ...memory,
+    sessions: [...memory.sessions, session].slice(-MAX_SESSIONS),
+    seen: [...memory.seen, ...faces].slice(-SEEN_LIMIT),
+  };
+  if (session.kind === 'names') next.names = nextFaceCount(session.level, session.score);
   if (session.kind === 'nback') next.nback = nextN(session.level, session.score);
   if (session.kind === 'words') next.words = nextWordCount(session.level, session.score);
   return next;

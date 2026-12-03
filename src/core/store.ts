@@ -140,6 +140,9 @@ const isMemory = (v: unknown): v is MemoryData =>
   isObject(v) &&
   isCount(v.nback) &&
   isCount(v.words) &&
+  isCount(v.names) &&
+  Array.isArray(v.seen) &&
+  v.seen.every((x) => typeof x === 'string') &&
   Array.isArray(v.sessions) &&
   v.sessions.every(
     (x) =>
@@ -158,6 +161,10 @@ export function parseData(json: string): AppData {
     v.dailies ??= [];
     v.custom ??= null;
     v.memory ??= emptyMemory();
+    if (isObject(v.memory)) {
+      v.memory.names ??= emptyMemory().names;
+      v.memory.seen ??= [];
+    }
   }
   if (
     !isObject(v) ||

@@ -37,6 +37,7 @@ keterangan saat hover, tabel sebagai alternatif. Garis putus = level berubah.
 
 - Semua aksi bisa lewat keyboard dan tombol pintasannya terlihat.
 - Tanpa emoji, tanpa ikon, tanpa suara.
+- Satu-satunya gambar: potret sintetis di latihan Kenalan.
 
 ## Last updated
 

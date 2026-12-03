@@ -18,7 +18,7 @@ Hentikan dengan Ctrl+C di terminal.
 | Bermain | angka lalu Enter, Esc berhenti |
 | Hasil | Enter main lagi, Esc beranda |
 | Beranda | M bagian Math, E bagian Memori |
-| Beranda Memori | 1 span maju, 2 span mundur, 3 N-back, 4 recall kata, P Progress, S cadangan |
+| Beranda Memori | 1 span maju, 2 span mundur, 3 N-back, 4 recall kata, 5 Kenalan, P Progress, S cadangan |
 | Statistik | E ekspor, I impor, Esc beranda |
 
 ## Aturan main
@@ -38,6 +38,9 @@ Hentikan dengan Ctrl+C di terminal.
 - N-back: 20 huruf dinilai, 6 di antaranya target. Akurasi = rata-rata ketepatan pada target dan
   bukan target. Minimal 85% N naik, di bawah 70% turun.
 - Recall kata: mulai 8 kata, 2 detik per kata. Teringat 80% ke atas bertambah 2, di bawah 50% berkurang 2.
+- Kenalan: mulai 4 orang, 5 detik tiap orang, lalu 5 hitungan selingan sebelum menebak nama.
+  Teringat 80% ke atas bertambah 1 orang, di bawah 50% berkurang 1.
+  Wajahnya sintetis (lihat `src/assets/wajah/LISENSI.md`).
 - Sesi yang dibatalkan (Esc atau tab ditinggal saat soal tampil) tidak dicatat.
 
 ## Data

@@ -147,6 +147,7 @@ const MEMORY_AXIS: Record<MemoryKind, { title: string; step: number; unit: (v: n
   'span-b': { title: 'Angka terpanjang', step: 4, unit: (v) => `${v} angka` },
   nback: { title: 'N tertinggi', step: 2, unit: (v) => `${v}-back` },
   words: { title: 'Kata teringat', step: 4, unit: (v) => `${v} kata` },
+  names: { title: 'Nama teringat', step: 4, unit: (v) => `${v} nama` },
 };
 
 export function memoryProgressBody(sessions: MemorySession[]): string {
@@ -178,7 +179,9 @@ export function memoryProgressBody(sessions: MemorySession[]): string {
                 ? `${s.level}-back, ${Math.round(s.score * 100)}%`
                 : s.kind === 'words'
                   ? `${s.score} dari ${s.level} kata`
-                  : `${s.score} angka`;
+                  : s.kind === 'names'
+                    ? `${s.score} dari ${s.level} nama`
+                    : `${s.score} angka`;
             const when = new Date(s.t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
             return `<tr><th scope="row">${when}</th><td>${MEMORY_NAME[s.kind]}</td><td>${result}</td></tr>`;
           })

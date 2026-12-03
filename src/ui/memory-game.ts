@@ -14,18 +14,25 @@ import {
   type MemoryKind,
   type MemorySession,
 } from '../core/memory';
+import { generate } from '../core/generator';
+import { makePeople, nameMatches, shuffled, type Person } from '../core/names';
+import { FACE_IDS, faceUrl } from './faces';
 
 const DIGIT_MS = 800;
 const GAP_MS = 200;
 const NBACK_SHOW_MS = 500;
 const NBACK_TRIAL_MS = 2500;
 const WORD_MS = 2000;
+const FACE_MS = 5000;
+const DISTRACTORS = 5;
 
 export interface MemoryResult {
   session: MemorySession;
   headline: string;
   unit: string;
   detail: string;
+  /** Berkas wajah yang dipakai sesi ini. */
+  faces?: string[];
 }
 
 export interface MemoryGame {
@@ -48,6 +55,7 @@ export function startMemoryGame(
 ): MemoryGame {
   let timers: number[] = [];
   let showing = false;
+  let stopped = false;
   let onKey: (event: KeyboardEvent) => void = () => {};
 
   const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
@@ -55,6 +63,7 @@ export function startMemoryGame(
     timers.forEach(window.clearTimeout);
     timers = [];
     showing = false;
+    stopped = true;
   };
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const text = (sel: string, value: string) => {
@@ -274,7 +283,132 @@ export function startMemoryGame(
     );
   }
 
-  if (kind === 'nback') nback();
+  /* ---------- kenalan: wajah dan nama ---------- */
+
+  function names() {
+    const count = memory.names;
+
+    async function run() {
+      const people = makePeople(FACE_IDS, memory.seen, count);
+      onKey = () => {};
+      frame(`${count} orang`, '<p class="instruction">Menyiapkan wajah</p>', 'Esc untuk batal');
+      try {
+        if (people.length < count) throw new Error('wajah kurang');
+        await Promise.all(
+          people.map((p) => {
+            const image = new Image();
+            image.src = faceUrl(p.face);
+            return image.decode();
+          }),
+        );
+      } catch {
+        if (!stopped) {
+          frame('', '<p class="instruction">Gambar wajah gagal dimuat. Periksa folder src/assets/wajah.</p>', 'Esc untuk kembali');
+        }
+        return;
+      }
+      if (!stopped) study(people);
+    }
+
+    function study(people: Person[]) {
+      frame(
+        `${count} orang`,
+        `<img class="face" id="face" alt="" hidden /><p class="name" id="stimulus"></p>`,
+        'Ulangi namanya, kaitkan dengan satu ciri. Esc untuk batal',
+      );
+      showing = true;
+      const face = $<HTMLImageElement>('#face');
+      people.forEach((p, i) => {
+        later(300 + i * (FACE_MS + 500), () => {
+          face.src = faceUrl(p.face);
+          face.hidden = false;
+          text('#stimulus', p.name);
+          text('#status', `${i + 1} / ${count}`);
+        });
+        later(300 + i * (FACE_MS + 500) + FACE_MS, () => {
+          face.hidden = true;
+          text('#stimulus', '');
+        });
+      });
+      later(300 + people.length * (FACE_MS + 500), () => {
+        showing = false;
+        distract(people, 0);
+      });
+    }
+
+    // Hitungan selingan supaya nama tidak cuma bertahan di ingatan sesaat. Tidak dicatat.
+    function distract(people: Person[], done: number) {
+      if (done >= DISTRACTORS) return recall(people, shuffled(people), []);
+      const question = generate(Math.random() < 0.5 ? 'add' : 'sub', 2);
+      frame(
+        `selingan ${done + 1} / ${DISTRACTORS}`,
+        `<label for="answer" class="stimulus small">${question.text}</label>
+         <input id="answer" class="memory-input" inputmode="numeric" autocomplete="off" maxlength="6" />`,
+        'Enter untuk jawab, Esc untuk batal',
+      );
+      const input = $<HTMLInputElement>('#answer');
+      input.focus();
+      onKey = (e) => {
+        if (isEnter(e) && input.value) distract(people, done + 1);
+      };
+    }
+
+    function recall(people: Person[], order: Person[], answers: string[]) {
+      const person = order[answers.length];
+      frame(
+        `${answers.length + 1} / ${order.length}`,
+        `<img class="face" src="${faceUrl(person.face)}" alt="Wajah yang tadi dikenalkan" />
+         <label for="answer" class="instruction">Siapa namanya?</label>
+         <input id="answer" class="memory-input" autocomplete="off" spellcheck="false" maxlength="20" />`,
+        'Enter untuk jawab (kosongkan kalau lupa), Esc untuk batal',
+      );
+      const input = $<HTMLInputElement>('#answer');
+      input.focus();
+      onKey = (e) => {
+        if (!isEnter(e)) return;
+        const typed = input.value.trim();
+        const ok = nameMatches(typed, person.name);
+        const all = [...answers, typed];
+        const last = all.length === order.length;
+        input.readOnly = true;
+        feedback(ok ? 'Benar' : `Namanya ${person.name}`, ok);
+        text('#hint', `Enter untuk ${last ? 'lihat hasil' : 'lanjut'}`);
+        onKey = (again) => {
+          if (!isEnter(again)) return;
+          if (!last) return recall(people, order, all);
+          finish(order, all);
+        };
+      };
+    }
+
+    function finish(order: Person[], answers: string[]) {
+      const right = order.filter((p, i) => nameMatches(answers[i], p.name)).length;
+      const cards = order
+        .map((p, i) => {
+          const ok = nameMatches(answers[i], p.name);
+          const note = ok ? 'Benar' : answers[i] ? `Kamu jawab ${esc(answers[i])}` : 'Lupa';
+          return `<li><img src="${faceUrl(p.face)}" alt="" /><strong>${p.name}</strong>
+            <span data-ok="${ok}">${note}</span></li>`;
+        })
+        .join('');
+      onDone({
+        session: { t: Date.now(), kind, score: right, level: order.length },
+        headline: String(right),
+        unit: `dari ${order.length} nama teringat`,
+        detail: `<ul class="people">${cards}</ul>`,
+        faces: order.map((p) => p.face),
+      });
+    }
+
+    ready(
+      `${count} orang akan berkenalan, ${FACE_MS / 1000} detik tiap orang. Sebut namanya dalam hati dan kaitkan dengan satu ciri. Setelah hitungan singkat, tebak namanya.`,
+      `${count} orang`,
+      () => void run(),
+    );
+  }
+
+  if (kind === 'names') names();
+  else if (kind === 'nback') nback();
   else if (kind === 'words') words();
   else span();
 

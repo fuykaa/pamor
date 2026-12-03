@@ -377,6 +377,7 @@ function memoryHomeView(notice?: string): string {
     'span-b': `Ingat lalu balik urutannya${best('span-b') ? `. Terbaik: ${best('span-b')}` : ''}`,
     nback: `Berikutnya ${data.memory.nback}-back, sekitar 1 menit`,
     words: `Berikutnya ${data.memory.words} kata${best('words') ? `. Terbanyak teringat: ${best('words')}` : ''}`,
+    names: `Hafalkan wajah dan nama. Berikutnya ${data.memory.names} orang`,
   };
   const buttons = MEMORY_KINDS.map(
     (kind, i) => `
@@ -408,7 +409,9 @@ function memoryResultView(result: MemoryResult): string {
       ? `Sesi berikutnya ${data.memory.nback}-back.`
       : kind === 'words'
         ? `Sesi berikutnya ${data.memory.words} kata.`
-        : '';
+        : kind === 'names'
+          ? `Sesi berikutnya ${data.memory.names} orang.`
+          : '';
   return `
     <header>
       <h1>${MEMORY_NAME[kind]} selesai</h1>
@@ -433,7 +436,7 @@ function startMemory(kind: MemoryKind) {
     kind,
     data.memory,
     (result) => {
-      commit({ ...data, memory: addSession(data.memory, result.session) });
+      commit({ ...data, memory: addSession(data.memory, result.session, result.faces) });
       show({ name: 'memory-result', result, shownAt: performance.now() });
     },
     () => show({ name: 'home' }),
@@ -885,7 +888,7 @@ window.addEventListener('keydown', (event) => {
     section = pressed === 'm' ? 'math' : 'memory';
     show({ name: 'home' });
   } else if (screen.name === 'home' && section === 'memory') {
-    const index = ['1', '2', '3', '4'].indexOf(pressed);
+    const index = MEMORY_KINDS.findIndex((_, i) => String(i + 1) === pressed);
     if (index >= 0) {
       // Supaya angka pintasan tidak ikut terketik.
       event.preventDefault();
