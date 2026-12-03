@@ -62,6 +62,24 @@ h2 {
   display: none !important;
 }
 
+/* Pembungkus yang tidak ikut tata letak: isinya dianggap anak langsung dari <main>. */
+.host {
+  display: contents;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  width: min(100%, 20rem);
+}
+
+.keypad button {
+  min-height: 3.5rem;
+  font: 500 1.375rem/1 var(--mono);
+  touch-action: manipulation;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -783,5 +801,21 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+
+/* Di akhir berkas supaya menang atas aturan kbd di atas. Petunjuk keyboard tidak berguna di layar sentuh. */
+@media (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+
+  /* Kolom untuk kbd tidak dipakai lagi; judul dan keterangan ditumpuk. */
+  .mode {
+    grid-template-columns: 1fr;
+  }
+
+  .mode span {
+    grid-column: 1;
   }
 }

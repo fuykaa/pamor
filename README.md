@@ -1,6 +1,7 @@
 # Latihan Otak
 
-Latihan mental math, memori, logic, dan spasial pribadi. Berjalan di browser, tanpa server backend.
+Latihan mental math, memori, logic, dan spasial. Dibangun dengan React, TypeScript, dan Vite;
+bisa dipakai dengan keyboard di laptop atau layar sentuh di ponsel. Berjalan di browser, tanpa server backend.
 
 ## Menjalankan
 
@@ -72,7 +73,7 @@ dan ekspor cadangan sesekali: menghapus data browser ikut menghapus progres.
 
     npm test                    # tes logika (cepat)
     npm run test:e2e            # uji di browser, sekitar 5 menit; butuh Edge atau Chrome
-    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial
+    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial, ponsel
     npm run build
 
 Uji browser memakai port 5198 dan 9333, dan profil browser sementara, jadi progresmu tidak tersentuh.
