@@ -36,9 +36,20 @@ import {
   type LogicKind,
 } from './core/logic';
 import { MEMORY_KINDS, MEMORY_NAME, addSession, type MemoryKind } from './core/memory';
+import {
+  SPATIAL_KINDS,
+  SPATIAL_LEVELS,
+  SPATIAL_NAME,
+  SPATIAL_SESSION,
+  addSpatialAttempt,
+  nextSpatialLevel,
+  type SpatialKind,
+} from './core/spatial';
+import { startSpatialGame, type SpatialGame, type SpatialResult } from './ui/spatial-game';
 import { startLogicGame, type LogicGame, type LogicResult } from './ui/logic-game';
 import {
   findWeaknesses,
+  median,
   freshQuestion,
   nextDrillQuestion,
   summarize,
@@ -58,7 +69,12 @@ import {
   type Format,
 } from './core/store';
 import { startMemoryGame, type MemoryGame, type MemoryResult } from './ui/memory-game';
-import { logicProgressBody, memoryProgressBody, progressBody } from './ui/progress-view';
+import {
+  logicProgressBody,
+  memoryProgressBody,
+  progressBody,
+  spatialProgressBody,
+} from './ui/progress-view';
 
 const RUSH_MS = 60_000;
 const DRILL_LENGTH = 20;
@@ -112,9 +128,10 @@ type Screen =
   | { name: 'progress' }
   | { name: 'game' }
   | { name: 'logic-result'; result: LogicResult; shownAt: number }
+  | { name: 'spatial-result'; result: SpatialResult; shownAt: number }
   | { name: 'memory-result'; result: MemoryResult; shownAt: number };
 
-type Section = 'math' | 'memory' | 'logic';
+type Section = 'math' | 'memory' | 'logic' | 'spatial';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const loaded = loadData(window.localStorage);
@@ -122,8 +139,8 @@ let data = loaded.data;
 let storageError = loaded.error;
 let screen: Screen = { name: 'home' };
 let section: Section = 'math';
-/** Latihan memori atau logic yang sedang berjalan. */
-let game: MemoryGame | LogicGame | null = null;
+/** Latihan memori, logic, atau spasial yang sedang berjalan. */
+let game: MemoryGame | LogicGame | SpatialGame | null = null;
 let timer: number | undefined;
 
 function commit(next: AppData) {
@@ -375,7 +392,7 @@ function sectionTabs(): string {
   return `
     <header class="top">
       <h1>Latihan Otak</h1>
-      <nav class="tabs" aria-label="Bagian">${tab('math', 'M', 'Math')}${tab('memory', 'E', 'Memori')}${tab('logic', 'L', 'Logic')}</nav>
+      <nav class="tabs" aria-label="Bagian">${tab('math', 'M', 'Math')}${tab('memory', 'E', 'Memori')}${tab('logic', 'L', 'Logic')}${tab('spatial', 'A', 'Spasial')}</nav>
     </header>`;
 }
 
@@ -511,7 +528,72 @@ function startLogic(kind: LogicKind) {
   );
 }
 
+function spatialHomeView(notice?: string): string {
+  const buttons = SPATIAL_KINDS.map(
+    (kind, i) => `
+      <button class="mode" data-action="spatial-start" data-kind="${kind}">
+        ${key(String(i + 1))}<strong>${SPATIAL_NAME[kind]}</strong>
+        <span>Level ${data.spatial.levels[kind]} dari ${SPATIAL_LEVELS}, ${SPATIAL_SESSION} soal</span>
+      </button>`,
+  ).join('');
+  return `
+    ${sectionTabs()}
+    <nav class="modes" aria-label="Latihan spasial">
+      ${buttons}
+      <button class="mode" data-action="progress">
+        ${key('P')}<strong>Progress</strong>
+        <span>Grafik dari hari ke hari</span>
+      </button>
+      <button class="mode" data-action="stats">
+        ${key('S')}<strong>Cadangan data</strong>
+        <span>Ekspor dan impor, di halaman Statistik</span>
+      </button>
+    </nav>
+    ${notice ? `<p class="notice" role="status">${notice}</p>` : ''}`;
+}
+
+function spatialResultView(result: SpatialResult): string {
+  const { kind, level, attempts } = result;
+  const correct = attempts.filter((a) => a.ok);
+  const typical = correct.length ? seconds(median(correct.map((a) => a.ms))) : '-';
+  const now = data.spatial.levels[kind];
+  const change = now > level ? `Naik ke level ${now}.` : now < level ? `Turun ke level ${now}.` : `Tetap di level ${now}.`;
+  return `
+    <header>
+      <h1>${SPATIAL_NAME[kind]} selesai</h1>
+      <p class="score">${correct.length}<span class="muted"> benar dari ${attempts.length}</span></p>
+      <p class="muted">Waktu tengah jawaban benar ${typical}. ${change}</p>
+    </header>
+    <div class="actions">
+      <button class="primary" data-action="spatial-again">${key('Enter')} Main lagi</button>
+      <button data-action="home">${key('Esc')} Beranda</button>
+    </div>`;
+}
+
+function startSpatial(kind: SpatialKind) {
+  game?.stop();
+  screen = { name: 'game' };
+  window.clearInterval(timer);
+  app.dataset.screen = 'play';
+  app.dataset.game = 'spatial';
+  game = startSpatialGame(
+    app,
+    kind,
+    data.spatial.levels[kind],
+    (attempt) => commit({ ...data, spatial: addSpatialAttempt(data.spatial, attempt) }),
+    (result) => {
+      // Level dinilai hanya untuk sesi yang selesai.
+      const correct = result.attempts.filter((a) => a.ok).length;
+      const levels = { ...data.spatial.levels, [kind]: nextSpatialLevel(result.level, correct) };
+      commit({ ...data, spatial: { ...data.spatial, levels } });
+      show({ name: 'spatial-result', result, shownAt: performance.now() });
+    },
+    () => show({ name: 'home' }),
+  );
+}
+
 function homeView(notice?: string): string {
+  if (section === 'spatial') return spatialHomeView(notice);
   if (section === 'memory') return memoryHomeView(notice);
   if (section === 'logic') return logicHomeView(notice);
   const toggles = OPS.map(
@@ -674,7 +756,7 @@ function statsView(s: Extract<Screen, { name: 'stats' }>): string {
 
   const confirmImport = s.pending
     ? `<div class="notice" role="alertdialog" aria-label="Konfirmasi impor">
-        <p>Impor akan menimpa data tersimpan (${data.attempts.length} jawaban math, ${data.memory.sessions.length} sesi memori, ${data.logic.attempts.length} soal logic) dengan isi berkas (${s.pending.attempts.length}, ${s.pending.memory.sessions.length}, ${s.pending.logic.attempts.length}).</p>
+        <p>Impor akan menimpa data tersimpan (${data.attempts.length} jawaban math, ${data.memory.sessions.length} sesi memori, ${data.logic.attempts.length} soal logic, ${data.spatial.attempts.length} soal spasial) dengan isi berkas (${s.pending.attempts.length}, ${s.pending.memory.sessions.length}, ${s.pending.logic.attempts.length}, ${s.pending.spatial.attempts.length}).</p>
         <div class="actions">
           <button class="primary" data-action="confirm-import">Timpa data</button>
           <button data-action="cancel-import">Batal</button>
@@ -750,9 +832,11 @@ function customView(notice?: string): string {
 }
 
 function progressView(): string {
-  const title = { math: 'math', memory: 'memori', logic: 'logic' }[section];
+  const title = { math: 'math', memory: 'memori', logic: 'logic', spatial: 'spasial' }[section];
   const body =
-    section === 'memory'
+    section === 'spatial'
+      ? spatialProgressBody(data.spatial.attempts)
+      : section === 'memory'
       ? memoryProgressBody(data.memory.sessions)
       : section === 'logic'
         ? logicProgressBody(data.logic.attempts)
@@ -810,6 +894,8 @@ function render() {
                 ? memoryResultView(screen.result)
                 : screen.name === 'logic-result'
                   ? logicResultView(screen.result)
+                  : screen.name === 'spatial-result'
+                    ? spatialResultView(screen.result)
                   : statsView(screen as Extract<Screen, { name: 'stats' }>);
   delete app.dataset.game;
   app.dataset.screen = screen.name;
@@ -889,6 +975,12 @@ function act(action: string, el?: HTMLElement) {
     case 'logic-again':
       if (screen.name === 'logic-result') startLogic(screen.result.kind);
       break;
+    case 'spatial-start':
+      startSpatial(el!.dataset.kind as SpatialKind);
+      break;
+    case 'spatial-again':
+      if (screen.name === 'spatial-result') startSpatial(screen.result.kind);
+      break;
     case 'adopt':
       adoptLevels();
       break;
@@ -967,10 +1059,17 @@ window.addEventListener('keydown', (event) => {
   // Enter dan spasi pada tombol yang terfokus sudah ditangani browser sebagai klik.
   if (onButton && (pressed === 'enter' || pressed === ' ')) return;
 
-  const tab = ({ m: 'math', e: 'memory', l: 'logic' } as Record<string, Section>)[pressed];
+  const tab = ({ m: 'math', e: 'memory', l: 'logic', a: 'spatial' } as Record<string, Section>)[pressed];
   if (screen.name === 'home' && tab) {
     section = tab;
     show({ name: 'home' });
+  } else if (screen.name === 'home' && section === 'spatial') {
+    const index = SPATIAL_KINDS.findIndex((_, i) => String(i + 1) === pressed);
+    if (index >= 0) {
+      event.preventDefault();
+      startSpatial(SPATIAL_KINDS[index]);
+    } else if (pressed === 'p') act('progress');
+    else if (pressed === 's') act('stats');
   } else if (screen.name === 'home' && section === 'logic') {
     const index = LOGIC_KINDS.findIndex((_, i) => String(i + 1) === pressed);
     if (index >= 0) {
@@ -1002,6 +1101,11 @@ window.addEventListener('keydown', (event) => {
     if (pressed === 'escape') act('home');
     else if (pressed === 'enter' && performance.now() - screen.shownAt > RESULT_GUARD_MS) {
       act('again');
+    }
+  } else if (screen.name === 'spatial-result') {
+    if (pressed === 'escape') act('home');
+    else if (pressed === 'enter' && performance.now() - screen.shownAt > RESULT_GUARD_MS) {
+      act('spatial-again');
     }
   } else if (screen.name === 'logic-result') {
     if (pressed === 'escape') act('home');

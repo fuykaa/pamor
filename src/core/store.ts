@@ -6,6 +6,13 @@ import {
   type LogicData,
   type LogicKind,
 } from './logic';
+import {
+  SPATIAL_KINDS,
+  SPATIAL_LEVELS,
+  emptySpatial,
+  type SpatialData,
+  type SpatialKind,
+} from './spatial';
 import { MEMORY_KINDS, emptyMemory, type MemoryData, type MemoryKind } from './memory';
 import { MAX_LEVEL, OPS, isSkill, type Op, type Question } from './generator';
 import { MODES, adapt, targetMs, type Adapt, type Attempt, type Mode } from './progress';
@@ -42,6 +49,7 @@ export interface AppData {
   custom: CustomSettings | null;
   memory: MemoryData;
   logic: LogicData;
+  spatial: SpatialData;
 }
 
 export function emptyData(): AppData {
@@ -56,6 +64,7 @@ export function emptyData(): AppData {
     custom: null,
     memory: emptyMemory(),
     logic: emptyLogic(),
+    spatial: emptySpatial(),
   };
 }
 
@@ -184,6 +193,25 @@ const isLogic = (v: unknown): v is LogicData => {
   );
 };
 
+const isSpatial = (v: unknown): v is SpatialData => {
+  const isStep = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= SPATIAL_LEVELS;
+  return (
+    isObject(v) &&
+    isObject(v.levels) &&
+    SPATIAL_KINDS.every((kind) => isStep((v.levels as Record<string, unknown>)[kind])) &&
+    Array.isArray(v.attempts) &&
+    v.attempts.every(
+      (a) =>
+        isObject(a) &&
+        isCount(a.t) &&
+        SPATIAL_KINDS.includes(a.kind as SpatialKind) &&
+        isStep(a.level) &&
+        isCount(a.ms) &&
+        typeof a.ok === 'boolean',
+    )
+  );
+};
+
 /** Baca dan periksa data. Melempar Error kalau bentuknya tidak dikenali. */
 export function parseData(json: string): AppData {
   const v: unknown = JSON.parse(json);
@@ -192,6 +220,7 @@ export function parseData(json: string): AppData {
     v.dailies ??= [];
     v.custom ??= null;
     v.logic ??= emptyLogic();
+    v.spatial ??= emptySpatial();
     v.memory ??= emptyMemory();
     if (isObject(v.memory)) {
       v.memory.names ??= emptyMemory().names;
@@ -214,7 +243,8 @@ export function parseData(json: string): AppData {
     !v.dailies.every(isDaily) ||
     !(v.custom === null || isCustom(v.custom)) ||
     !isMemory(v.memory) ||
-    !isLogic(v.logic)
+    !isLogic(v.logic) ||
+    !isSpatial(v.spatial)
   ) {
     throw new Error('Bentuk data tidak dikenali');
   }

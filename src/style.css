@@ -576,12 +576,14 @@ main[data-game='memory'] #feedback {
   color: var(--success);
 }
 
-main[data-game='logic'] {
+main[data-game='logic'],
+main[data-game='spatial'] {
   grid-template-rows: auto 1fr auto;
   padding-block: 2rem;
 }
 
-main[data-game='logic'] #hint {
+main[data-game='logic'] #hint,
+main[data-game='spatial'] #hint {
   grid-row: auto;
 }
 
@@ -636,6 +638,130 @@ main[data-game='logic'] #hint {
 .puzzle #feedback {
   min-height: 1.5rem;
   text-align: left;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+.shape {
+  width: 100%;
+  max-height: 42dvh;
+}
+
+.pair .shape {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.flat rect {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 0.08;
+}
+
+.shape polygon {
+  stroke: var(--bg);
+  stroke-width: 0.07;
+  stroke-linejoin: round;
+}
+
+.shape .top {
+  fill: oklch(0.9 0.09 80);
+}
+
+.shape .front {
+  fill: oklch(0.74 0.12 80);
+}
+
+.shape .side {
+  fill: oklch(0.52 0.09 80);
+}
+
+.actions.center {
+  justify-content: center;
+}
+
+.steps {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.steps .sheet {
+  width: min(7.5rem, 18dvh);
+}
+
+.steps figcaption {
+  text-align: center;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+.sheet-choice {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  padding: 0.75rem;
+}
+
+.sheet-choice .sheet {
+  width: min(100%, 22dvh);
+}
+
+.sheet .outline {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.sheet .paper {
+  fill: var(--fg);
+}
+
+.sheet .hole {
+  fill: var(--bg);
+}
+
+.sheet .crease,
+.sheet .arrow {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.sheet .crease {
+  stroke-dasharray: 4 3;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.choice.chosen {
+  border-color: var(--error);
+}
+
+.choice.right,
+.puzzle:has(#feedback[data-ok='true']) .choice.chosen {
+  border-color: var(--success);
+}
+
+.puzzle:has(.pair) #feedback,
+.puzzle:has(.steps) #feedback,
+.puzzle:has(.pair) > p,
+.puzzle:has(.steps) > p {
+  text-align: center;
 }
 
 @media (max-width: 40rem) {

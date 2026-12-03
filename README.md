@@ -1,6 +1,6 @@
 # Latihan Otak
 
-Latihan mental math, memori, dan logic pribadi. Berjalan di browser, tanpa server backend.
+Latihan mental math, memori, logic, dan spasial pribadi. Berjalan di browser, tanpa server backend.
 
 ## Menjalankan
 
@@ -17,7 +17,8 @@ Hentikan dengan Ctrl+C di terminal.
 | Custom | 1-4 pilih operasi, Enter mulai, J jadikan level saya, Esc beranda |
 | Bermain | angka lalu Enter, Esc berhenti |
 | Hasil | Enter main lagi, Esc beranda |
-| Beranda | M bagian Math, E bagian Memori, L bagian Logic |
+| Beranda | M bagian Math, E bagian Memori, L bagian Logic, A bagian Spasial |
+| Beranda Spasial | 1 rotasi 2D, 2 rotasi 3D, 3 lipat kertas, P Progress, S cadangan |
 | Beranda Logic | 1 ksatria vs pembohong, 2 puzzle urutan, P Progress, S cadangan |
 | Beranda Memori | 1 span maju, 2 span mundur, 3 N-back, 4 recall kata, 5 Kenalan, P Progress, S cadangan |
 | Statistik | E ekspor, I impor, Esc beranda |
@@ -49,6 +50,12 @@ Hentikan dengan Ctrl+C di terminal.
 - Satu sesi 5 soal, tanpa timer. Tiap soal punya tepat satu solusi (dicek dengan mencoba semua kemungkinan).
 - Level 1-5 per latihan: 3 benar beruntun naik, 2 salah beruntun turun.
 - Tiap soal dicatat begitu dijawab.
+
+## Latihan spasial
+
+- Satu sesi 10 soal. Rotasi: sama atau cermin (panah kiri/kanan). Lipat kertas: pilih 1-4.
+- Level 1-5 dinilai di akhir sesi: 9 benar ke atas naik, 6 ke bawah turun.
+- Bentuk dipilih yang kiral dan tanpa simetri putar, jadi jawabannya tidak pernah ganda.
 
 ## Data
 

@@ -6,6 +6,12 @@ import {
   logicTrend,
   type LogicAttempt,
 } from '../core/logic';
+import {
+  SPATIAL_KINDS,
+  SPATIAL_NAME,
+  spatialTrend,
+  type SpatialAttempt,
+} from '../core/spatial';
 import { MEMORY_KINDS, MEMORY_NAME, memoryTrend, type MemoryKind, type MemorySession } from '../core/memory';
 import type { Attempt } from '../core/progress';
 
@@ -166,6 +172,13 @@ export function logicProgressBody(attempts: LogicAttempt[]): string {
       </table></section>`
     : '';
   return `<p class="muted">Garis putus menandai level berubah.</p>${charts}${table}`;
+}
+
+export function spatialProgressBody(attempts: SpatialAttempt[]): string {
+  const charts = SPATIAL_KINDS.map(
+    (kind) => `<section>${pairCharts(SPATIAL_NAME[kind], spatialTrend(attempts, kind))}</section>`,
+  ).join('');
+  return `<p class="muted">Garis putus menandai level berubah.</p>${charts}`;
 }
 
 const MEMORY_AXIS: Record<MemoryKind, { title: string; step: number; unit: (v: number) => string }> = {
