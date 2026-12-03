@@ -26,7 +26,17 @@ import {
   type Op,
   type Question,
 } from './core/generator';
+import {
+  LOGIC_KINDS,
+  LOGIC_LEVELS,
+  LOGIC_NAME,
+  SESSION_LENGTH,
+  addLogicAttempt,
+  levelSize,
+  type LogicKind,
+} from './core/logic';
 import { MEMORY_KINDS, MEMORY_NAME, addSession, type MemoryKind } from './core/memory';
+import { startLogicGame, type LogicGame, type LogicResult } from './ui/logic-game';
 import {
   findWeaknesses,
   freshQuestion,
@@ -48,7 +58,7 @@ import {
   type Format,
 } from './core/store';
 import { startMemoryGame, type MemoryGame, type MemoryResult } from './ui/memory-game';
-import { memoryProgressBody, progressBody } from './ui/progress-view';
+import { logicProgressBody, memoryProgressBody, progressBody } from './ui/progress-view';
 
 const RUSH_MS = 60_000;
 const DRILL_LENGTH = 20;
@@ -100,10 +110,11 @@ type Screen =
   | { name: 'stats'; notice?: string; pending?: AppData }
   | { name: 'custom'; notice?: string }
   | { name: 'progress' }
-  | { name: 'memory' }
+  | { name: 'game' }
+  | { name: 'logic-result'; result: LogicResult; shownAt: number }
   | { name: 'memory-result'; result: MemoryResult; shownAt: number };
 
-type Section = 'math' | 'memory';
+type Section = 'math' | 'memory' | 'logic';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const loaded = loadData(window.localStorage);
@@ -111,7 +122,8 @@ let data = loaded.data;
 let storageError = loaded.error;
 let screen: Screen = { name: 'home' };
 let section: Section = 'math';
-let game: MemoryGame | null = null;
+/** Latihan memori atau logic yang sedang berjalan. */
+let game: MemoryGame | LogicGame | null = null;
 let timer: number | undefined;
 
 function commit(next: AppData) {
@@ -120,7 +132,7 @@ function commit(next: AppData) {
 }
 
 function show(next: Screen) {
-  if (next.name !== 'memory') {
+  if (next.name !== 'game') {
     game?.stop();
     game = null;
   }
@@ -363,7 +375,7 @@ function sectionTabs(): string {
   return `
     <header class="top">
       <h1>Latihan Otak</h1>
-      <nav class="tabs" aria-label="Bagian">${tab('math', 'M', 'Math')}${tab('memory', 'E', 'Memori')}</nav>
+      <nav class="tabs" aria-label="Bagian">${tab('math', 'M', 'Math')}${tab('memory', 'E', 'Memori')}${tab('logic', 'L', 'Logic')}</nav>
     </header>`;
 }
 
@@ -427,7 +439,7 @@ function memoryResultView(result: MemoryResult): string {
 
 function startMemory(kind: MemoryKind) {
   game?.stop();
-  screen = { name: 'memory' };
+  screen = { name: 'game' };
   window.clearInterval(timer);
   app.dataset.screen = 'play';
   app.dataset.game = 'memory';
@@ -443,8 +455,65 @@ function startMemory(kind: MemoryKind) {
   );
 }
 
+function logicHomeView(notice?: string): string {
+  const buttons = LOGIC_KINDS.map((kind, i) => {
+    const { level } = data.logic.levels[kind];
+    return `
+      <button class="mode" data-action="logic-start" data-kind="${kind}">
+        ${key(String(i + 1))}<strong>${LOGIC_NAME[kind]}</strong>
+        <span>Level ${level} dari ${LOGIC_LEVELS}, ${levelSize(kind, level)} orang, ${SESSION_LENGTH} soal</span>
+      </button>`;
+  }).join('');
+  return `
+    ${sectionTabs()}
+    <nav class="modes" aria-label="Latihan logic">
+      ${buttons}
+      <button class="mode" data-action="progress">
+        ${key('P')}<strong>Progress</strong>
+        <span>Grafik dari hari ke hari</span>
+      </button>
+      <button class="mode" data-action="stats">
+        ${key('S')}<strong>Cadangan data</strong>
+        <span>Ekspor dan impor, di halaman Statistik</span>
+      </button>
+    </nav>
+    ${notice ? `<p class="notice" role="status">${notice}</p>` : ''}`;
+}
+
+function logicResultView(result: LogicResult): string {
+  const { kind, correct, attempts } = result;
+  const total = attempts.reduce((sum, a) => sum + a.ms, 0);
+  return `
+    <header>
+      <h1>${LOGIC_NAME[kind]} selesai</h1>
+      <p class="score">${correct}<span class="muted"> benar dari ${attempts.length}</span></p>
+      <p class="muted">Waktu total ${seconds(total)}. Level sekarang ${data.logic.levels[kind].level}.</p>
+    </header>
+    <div class="actions">
+      <button class="primary" data-action="logic-again">${key('Enter')} Main lagi</button>
+      <button data-action="home">${key('Esc')} Beranda</button>
+    </div>`;
+}
+
+function startLogic(kind: LogicKind) {
+  game?.stop();
+  screen = { name: 'game' };
+  window.clearInterval(timer);
+  app.dataset.screen = 'play';
+  app.dataset.game = 'logic';
+  game = startLogicGame(
+    app,
+    kind,
+    () => data.logic.levels[kind].level,
+    (attempt) => commit({ ...data, logic: addLogicAttempt(data.logic, attempt) }),
+    (result) => show({ name: 'logic-result', result, shownAt: performance.now() }),
+    () => show({ name: 'home' }),
+  );
+}
+
 function homeView(notice?: string): string {
   if (section === 'memory') return memoryHomeView(notice);
+  if (section === 'logic') return logicHomeView(notice);
   const toggles = OPS.map(
     (op, i) => `
       <button class="op" data-action="toggle" data-op="${op}" aria-pressed="${data.ops.includes(op)}">
@@ -605,7 +674,7 @@ function statsView(s: Extract<Screen, { name: 'stats' }>): string {
 
   const confirmImport = s.pending
     ? `<div class="notice" role="alertdialog" aria-label="Konfirmasi impor">
-        <p>Impor akan menimpa ${data.attempts.length} jawaban math dan ${data.memory.sessions.length} sesi memori tersimpan dengan ${s.pending.attempts.length} jawaban dan ${s.pending.memory.sessions.length} sesi dari berkas.</p>
+        <p>Impor akan menimpa data tersimpan (${data.attempts.length} jawaban math, ${data.memory.sessions.length} sesi memori, ${data.logic.attempts.length} soal logic) dengan isi berkas (${s.pending.attempts.length}, ${s.pending.memory.sessions.length}, ${s.pending.logic.attempts.length}).</p>
         <div class="actions">
           <button class="primary" data-action="confirm-import">Timpa data</button>
           <button data-action="cancel-import">Batal</button>
@@ -681,10 +750,16 @@ function customView(notice?: string): string {
 }
 
 function progressView(): string {
-  const memory = section === 'memory';
+  const title = { math: 'math', memory: 'memori', logic: 'logic' }[section];
+  const body =
+    section === 'memory'
+      ? memoryProgressBody(data.memory.sessions)
+      : section === 'logic'
+        ? logicProgressBody(data.logic.attempts)
+        : progressBody(data.attempts, data.dailies);
   return `
-    <header><h1>Progress ${memory ? 'memori' : 'math'}</h1></header>
-    ${memory ? memoryProgressBody(data.memory.sessions) : progressBody(data.attempts, data.dailies)}
+    <header><h1>Progress ${title}</h1></header>
+    ${body}
     <div class="actions">
       <button data-action="home">${key('Esc')} Beranda</button>
     </div>`;
@@ -733,7 +808,9 @@ function render() {
               ? progressView()
               : screen.name === 'memory-result'
                 ? memoryResultView(screen.result)
-                : statsView(screen as Extract<Screen, { name: 'stats' }>);
+                : screen.name === 'logic-result'
+                  ? logicResultView(screen.result)
+                  : statsView(screen as Extract<Screen, { name: 'stats' }>);
   delete app.dataset.game;
   app.dataset.screen = screen.name;
   app.innerHTML = `<p id="storage-error" class="notice error" role="alert" hidden></p>${view}`;
@@ -806,6 +883,12 @@ function act(action: string, el?: HTMLElement) {
     case 'memory-again':
       if (screen.name === 'memory-result') startMemory(screen.result.session.kind);
       break;
+    case 'logic-start':
+      startLogic(el!.dataset.kind as LogicKind);
+      break;
+    case 'logic-again':
+      if (screen.name === 'logic-result') startLogic(screen.result.kind);
+      break;
     case 'adopt':
       adoptLevels();
       break;
@@ -875,7 +958,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
-  if (screen.name === 'memory') {
+  if (screen.name === 'game') {
     game!.key(event);
     return;
   }
@@ -884,9 +967,18 @@ window.addEventListener('keydown', (event) => {
   // Enter dan spasi pada tombol yang terfokus sudah ditangani browser sebagai klik.
   if (onButton && (pressed === 'enter' || pressed === ' ')) return;
 
-  if (screen.name === 'home' && (pressed === 'm' || pressed === 'e')) {
-    section = pressed === 'm' ? 'math' : 'memory';
+  const tab = ({ m: 'math', e: 'memory', l: 'logic' } as Record<string, Section>)[pressed];
+  if (screen.name === 'home' && tab) {
+    section = tab;
     show({ name: 'home' });
+  } else if (screen.name === 'home' && section === 'logic') {
+    const index = LOGIC_KINDS.findIndex((_, i) => String(i + 1) === pressed);
+    if (index >= 0) {
+      // Supaya angka pintasan tidak ikut terketik.
+      event.preventDefault();
+      startLogic(LOGIC_KINDS[index]);
+    } else if (pressed === 'p') act('progress');
+    else if (pressed === 's') act('stats');
   } else if (screen.name === 'home' && section === 'memory') {
     const index = MEMORY_KINDS.findIndex((_, i) => String(i + 1) === pressed);
     if (index >= 0) {
@@ -910,6 +1002,11 @@ window.addEventListener('keydown', (event) => {
     if (pressed === 'escape') act('home');
     else if (pressed === 'enter' && performance.now() - screen.shownAt > RESULT_GUARD_MS) {
       act('again');
+    }
+  } else if (screen.name === 'logic-result') {
+    if (pressed === 'escape') act('home');
+    else if (pressed === 'enter' && performance.now() - screen.shownAt > RESULT_GUARD_MS) {
+      act('logic-again');
     }
   } else if (screen.name === 'memory-result') {
     if (pressed === 'escape') act('home');
@@ -947,7 +1044,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('storage', (event) => {
   if (event.key !== STORAGE_KEY) return;
   data = loadData(window.localStorage).data;
-  if (screen.name !== 'play' && screen.name !== 'memory') render();
+  if (screen.name !== 'play' && screen.name !== 'game') render();
 });
 
 render();

@@ -44,3 +44,4 @@ keterangan saat hover, tabel sebagai alternatif. Garis putus = level berubah.
 2026-12-03, build awal tahap 1.
 2026-12-03, tambah Daily, Progress (grafik), dan Custom.
 2026-12-03, tambah bagian Memori; beranda memakai tab Math / Memori.
+2026-12-03, tambah tab Logic.

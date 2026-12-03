@@ -1,4 +1,11 @@
 import type { Daily } from './daily';
+import {
+  LOGIC_KINDS,
+  LOGIC_LEVELS,
+  emptyLogic,
+  type LogicData,
+  type LogicKind,
+} from './logic';
 import { MEMORY_KINDS, emptyMemory, type MemoryData, type MemoryKind } from './memory';
 import { MAX_LEVEL, OPS, isSkill, type Op, type Question } from './generator';
 import { MODES, adapt, targetMs, type Adapt, type Attempt, type Mode } from './progress';
@@ -34,6 +41,7 @@ export interface AppData {
   /** null sampai layar Custom pertama kali diubah. */
   custom: CustomSettings | null;
   memory: MemoryData;
+  logic: LogicData;
 }
 
 export function emptyData(): AppData {
@@ -47,6 +55,7 @@ export function emptyData(): AppData {
     dailies: [],
     custom: null,
     memory: emptyMemory(),
+    logic: emptyLogic(),
   };
 }
 
@@ -153,6 +162,28 @@ const isMemory = (v: unknown): v is MemoryData =>
       isCount(x.level),
   );
 
+const isLogic = (v: unknown): v is LogicData => {
+  const isStep = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= LOGIC_LEVELS;
+  return (
+    isObject(v) &&
+    isObject(v.levels) &&
+    LOGIC_KINDS.every((kind) => {
+      const state = (v.levels as Record<string, unknown>)[kind];
+      return isObject(state) && isStep(state.level) && isCount(state.right) && isCount(state.wrong);
+    }) &&
+    Array.isArray(v.attempts) &&
+    v.attempts.every(
+      (a) =>
+        isObject(a) &&
+        isCount(a.t) &&
+        LOGIC_KINDS.includes(a.kind as LogicKind) &&
+        isStep(a.level) &&
+        isCount(a.ms) &&
+        typeof a.ok === 'boolean',
+    )
+  );
+};
+
 /** Baca dan periksa data. Melempar Error kalau bentuknya tidak dikenali. */
 export function parseData(json: string): AppData {
   const v: unknown = JSON.parse(json);
@@ -160,6 +191,7 @@ export function parseData(json: string): AppData {
   if (isObject(v)) {
     v.dailies ??= [];
     v.custom ??= null;
+    v.logic ??= emptyLogic();
     v.memory ??= emptyMemory();
     if (isObject(v.memory)) {
       v.memory.names ??= emptyMemory().names;
@@ -181,7 +213,8 @@ export function parseData(json: string): AppData {
     !Array.isArray(v.dailies) ||
     !v.dailies.every(isDaily) ||
     !(v.custom === null || isCustom(v.custom)) ||
-    !isMemory(v.memory)
+    !isMemory(v.memory) ||
+    !isLogic(v.logic)
   ) {
     throw new Error('Bentuk data tidak dikenali');
   }

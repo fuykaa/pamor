@@ -1,5 +1,11 @@
 import { DAILY_LENGTH, dayKey, streak, trend, type Daily, type DayPoint } from '../core/daily';
-import { OPS, OP_NAME, type Op } from '../core/generator';
+import { OPS, OP_NAME } from '../core/generator';
+import {
+  LOGIC_KINDS,
+  LOGIC_NAME,
+  logicTrend,
+  type LogicAttempt,
+} from '../core/logic';
 import { MEMORY_KINDS, MEMORY_NAME, memoryTrend, type MemoryKind, type MemorySession } from '../core/memory';
 import type { Attempt } from '../core/progress';
 
@@ -98,9 +104,9 @@ function chart(points: Point[], title: string, label: string, axis: Axis): strin
   </figure>`;
 }
 
-function opCharts(op: Op, points: DayPoint[]): string {
+function pairCharts(name: string, points: DayPoint[]): string {
   if (points.length === 0) {
-    return `<h2>${OP_NAME[op]}</h2><p class="muted">Belum ada data.</p>`;
+    return `<h2>${name}</h2><p class="muted">Belum ada data.</p>`;
   }
   const lowest = Math.min(...points.map((p) => p.accuracy)) * 100;
   const floor = Math.max(0, Math.min(50, Math.floor(lowest / 25) * 25));
@@ -119,7 +125,7 @@ function opCharts(op: Op, points: DayPoint[]): string {
       };
     });
 
-  return `<h2>${OP_NAME[op]}</h2>
+  return `<h2>${name}</h2>
     <div class="charts">
       ${chart(
         series(
@@ -127,7 +133,7 @@ function opCharts(op: Op, points: DayPoint[]): string {
           (v) => `${Math.round(v)}%`,
         ),
         'Akurasi',
-        `Akurasi ${OP_NAME[op]} per hari`,
+        `Akurasi ${name} per hari`,
         { min: floor, max: 100, tick: (v) => `${num(Math.round(v))}%` },
       )}
       ${chart(
@@ -136,10 +142,30 @@ function opCharts(op: Op, points: DayPoint[]): string {
           (v) => `${num(v)} dtk`,
         ),
         'Waktu tengah (detik)',
-        `Waktu tengah ${OP_NAME[op]} per hari`,
+        `Waktu tengah ${name} per hari`,
         { min: 0, max: ceiling, tick: num },
       )}
     </div>`;
+}
+
+export function logicProgressBody(attempts: LogicAttempt[]): string {
+  const charts = LOGIC_KINDS.map(
+    (kind) => `<section>${pairCharts(LOGIC_NAME[kind], logicTrend(attempts, kind))}</section>`,
+  ).join('');
+  const rows = attempts.slice(-10).reverse();
+  const table = rows.length
+    ? `<section><h2>10 soal terakhir</h2><table>
+        <thead><tr><th scope="col">Waktu</th><th scope="col">Latihan</th><th scope="col">Level</th><th scope="col">Hasil</th><th scope="col">Lama</th></tr></thead>
+        <tbody>${rows
+          .map((a) => {
+            const when = new Date(a.t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+            return `<tr><th scope="row">${when}</th><td>${LOGIC_NAME[a.kind]}</td><td>${a.level}</td>
+              <td>${a.ok ? 'Benar' : 'Salah'}</td><td>${num(a.ms / 1000)} dtk</td></tr>`;
+          })
+          .join('')}</tbody>
+      </table></section>`
+    : '';
+  return `<p class="muted">Garis putus menandai level berubah.</p>${charts}${table}`;
 }
 
 const MEMORY_AXIS: Record<MemoryKind, { title: string; step: number; unit: (v: number) => string }> = {
@@ -235,6 +261,6 @@ export function progressBody(attempts: Attempt[], dailies: Daily[]): string {
     </section>
     <section><h2>7 Daily terakhir</h2>${history}</section>
     <p class="muted">Grafik dihitung dari Rush dan Daily. Garis putus menandai level berubah.</p>
-    ${series.map(({ op, points }) => `<section>${opCharts(op, points)}</section>`).join('')}
+    ${series.map(({ op, points }) => `<section>${pairCharts(OP_NAME[op], points)}</section>`).join('')}
     ${table}`;
 }

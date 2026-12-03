@@ -1,6 +1,6 @@
 # Latihan Otak
 
-Latihan mental math dan memori pribadi. Berjalan di browser, tanpa server backend.
+Latihan mental math, memori, dan logic pribadi. Berjalan di browser, tanpa server backend.
 
 ## Menjalankan
 
@@ -17,7 +17,8 @@ Hentikan dengan Ctrl+C di terminal.
 | Custom | 1-4 pilih operasi, Enter mulai, J jadikan level saya, Esc beranda |
 | Bermain | angka lalu Enter, Esc berhenti |
 | Hasil | Enter main lagi, Esc beranda |
-| Beranda | M bagian Math, E bagian Memori |
+| Beranda | M bagian Math, E bagian Memori, L bagian Logic |
+| Beranda Logic | 1 ksatria vs pembohong, 2 puzzle urutan, P Progress, S cadangan |
 | Beranda Memori | 1 span maju, 2 span mundur, 3 N-back, 4 recall kata, 5 Kenalan, P Progress, S cadangan |
 | Statistik | E ekspor, I impor, Esc beranda |
 
@@ -42,6 +43,12 @@ Hentikan dengan Ctrl+C di terminal.
   Teringat 80% ke atas bertambah 1 orang, di bawah 50% berkurang 1.
   Wajahnya sintetis (lihat `src/assets/wajah/LISENSI.md`).
 - Sesi yang dibatalkan (Esc atau tab ditinggal saat soal tampil) tidak dicatat.
+
+## Latihan logic
+
+- Satu sesi 5 soal, tanpa timer. Tiap soal punya tepat satu solusi (dicek dengan mencoba semua kemungkinan).
+- Level 1-5 per latihan: 3 benar beruntun naik, 2 salah beruntun turun.
+- Tiap soal dicatat begitu dijawab.
 
 ## Data
 
