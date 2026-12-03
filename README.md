@@ -4,6 +4,11 @@ Latihan mental math, memori, logic, dan spasial pribadi. Berjalan di browser, ta
 
 ## Menjalankan
 
+Klik dua kali pintasan **Latihan Otak** di desktop (atau `Latihan Otak.cmd` di folder ini).
+Jendela yang muncul di taskbar adalah server-nya; tutup jendela itu untuk berhenti.
+
+Lewat terminal:
+
     npm install     # sekali saja
     npm start       # membuka http://localhost:5199
 
@@ -31,7 +36,8 @@ Hentikan dengan Ctrl+C di terminal.
 - Weakness drill: 20 soal, sekitar 70% dari skill yang salah atau lambat.
 - Daily: 30 soal (20 campuran 4 operasi, 10 dari kelemahan). Hanya percobaan pertama tiap hari
   yang dicatat; kalau terhenti bisa dilanjutkan. Streak boleh bolong satu hari.
-- Custom: level, operasi, dan lama bebas. Tidak mengubah level maupun rekor Rush.
+- Custom: level, operasi, dan lama bebas. Tidak mengubah level maupun rekor Rush. Soal Custom di atas
+  levelmu tidak masuk daftar kelemahan, jadi tidak muncul di Drill dan Daily.
 - Progress: grafik per hari dari Rush dan Daily, 30 hari terakhir yang ada datanya.
 
 ## Latihan memori
@@ -64,5 +70,10 @@ dan ekspor cadangan sesekali: menghapus data browser ikut menghapus progres.
 
 ## Pengembangan
 
-    npm test
+    npm test                    # tes logika (cepat)
+    npm run test:e2e            # uji di browser, sekitar 5 menit; butuh Edge atau Chrome
+    npm run test:e2e -- logic   # hanya sebagian: tahap1, mode-math, memori, kenalan, logic, spasial
     npm run build
+
+Uji browser memakai port 5198 dan 9333, dan profil browser sementara, jadi progresmu tidak tersentuh.
+Tambahkan `--simpan` untuk menyimpan tangkapan layarnya.

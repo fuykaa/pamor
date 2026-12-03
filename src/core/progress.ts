@@ -78,10 +78,15 @@ export interface Weakness {
   medianMs: number;
 }
 
-/** Skill yang sering salah atau lambat, dari 10 percobaan terakhir masing-masing. */
-export function findWeaknesses(attempts: Attempt[]): Weakness[] {
+/**
+ * Skill yang sering salah atau lambat, dari 10 percobaan terakhir masing-masing.
+ * Kalau `levels` diberikan, jawaban Custom di atas level sekarang diabaikan:
+ * mencoba level tinggi tidak boleh membuat Drill dan Daily ikut naik level.
+ */
+export function findWeaknesses(attempts: Attempt[], levels?: Record<Op, number>): Weakness[] {
   const bySkill = new Map<string, Attempt[]>();
   for (const attempt of attempts) {
+    if (levels && attempt.mode === 'custom' && attempt.level > levels[attempt.op]) continue;
     const list = bySkill.get(attempt.skill);
     if (list) list.push(attempt);
     else bySkill.set(attempt.skill, [attempt]);
@@ -123,8 +128,8 @@ export function nextDrillQuestion(
   rng: Rng = Math.random,
   share: number = WEAK_SHARE,
 ): Question {
+  // Skill yang sama tidak muncul dua kali berturut-turut.
   const candidates = weak.filter((w) => ops.includes(w.op) && w.skill !== previousSkill);
-  // Kalau soal sebelumnya tidak bisa diulang, peluang dinaikkan agar porsinya tetap terjaga.
   if (candidates.length > 0 && rng() < share) {
     const target = weighted(candidates, rng);
     return generateForSkill(target.skill, target.level, rng);

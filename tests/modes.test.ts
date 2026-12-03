@@ -12,7 +12,7 @@ import {
   type Daily,
 } from '../src/core/daily';
 import { OPS, generate } from '../src/core/generator';
-import type { Attempt } from '../src/core/progress';
+import { findWeaknesses, type Attempt } from '../src/core/progress';
 import { seededRng } from '../src/core/rng';
 import { emptyData, parseData, recordAttempt, setLevels } from '../src/core/store';
 
@@ -94,6 +94,19 @@ describe('custom dan data lama', () => {
     expect(data.attempts).toHaveLength(1);
     expect(data.adapt.add.window).toHaveLength(0);
     expect(recordAttempt(emptyData(), question, true, 500, 'daily').adapt.add.window).toHaveLength(1);
+  });
+
+  it('custom di atas level sekarang tidak masuk kelemahan', () => {
+    const hard = generate('mul', 5, seededRng(3));
+    const easy = generate('mul', 1, seededRng(4));
+    let data = emptyData();
+    data = recordAttempt(data, hard, false, 900, 'custom');
+    data = recordAttempt(data, easy, false, 900, 'custom');
+    const levels = { add: 1, sub: 1, mul: 1, div: 1 };
+    expect(findWeaknesses(data.attempts, levels).map((w) => w.skill)).toEqual([easy.skill]);
+    expect(findWeaknesses(data.attempts, { ...levels, mul: 5 })).toHaveLength(2);
+    // Tanpa level, perilaku lama tetap: semua ikut.
+    expect(findWeaknesses(data.attempts)).toHaveLength(2);
   });
 
   it('jadikan level saya hanya untuk operasi terpilih', () => {

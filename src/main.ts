@@ -195,7 +195,7 @@ function nextQuestion(play: Omit<Play, 'question' | 'shownAt'>, previousSkill: s
     freshQuestion(
       () =>
         nextDrillQuestion(
-          findWeaknesses(data.attempts),
+          findWeaknesses(data.attempts, levels()),
           levels(),
           ops,
           previousSkill,
@@ -210,7 +210,7 @@ function nextQuestion(play: Omit<Play, 'question' | 'shownAt'>, previousSkill: s
   if (play.mode === 'drill') return fromWeak(data.ops);
 
   const daily = play.daily!;
-  play.fromMix = !(isWeakSlot(daily.total) && findWeaknesses(data.attempts).length > 0);
+  play.fromMix = !(isWeakSlot(daily.total) && findWeaknesses(data.attempts, levels()).length > 0);
   if (!play.fromMix) return fromWeak([...OPS], 1);
   const op = mixedOp(daily);
   return freshQuestion(() => generate(op, data.adapt[op].level), play.recent);
@@ -218,7 +218,7 @@ function nextQuestion(play: Omit<Play, 'question' | 'shownAt'>, previousSkill: s
 
 function start(mode: Mode) {
   if (mode === 'drill') {
-    const weak = findWeaknesses(data.attempts).filter((w) => data.ops.includes(w.op));
+    const weak = findWeaknesses(data.attempts, levels()).filter((w) => data.ops.includes(w.op));
     if (weak.length === 0) {
       show({
         name: 'home',
@@ -726,7 +726,7 @@ function statsView(s: Extract<Screen, { name: 'stats' }>): string {
     return `<tr><th scope="row">${i + 1}</th>${cells}</tr>`;
   }).join('');
 
-  const weak = findWeaknesses(data.attempts).slice(0, 8);
+  const weak = findWeaknesses(data.attempts, levels()).slice(0, 8);
   const weakView = weak.length
     ? `<table>
         <thead><tr><th scope="col">Jenis soal</th><th scope="col">Salah</th><th scope="col">Waktu tengah</th></tr></thead>
@@ -817,7 +817,7 @@ function customView(notice?: string): string {
   return `
     <header>
       <h1>Custom</h1>
-      <p class="muted">Masuk statistik dan kelemahan. Tidak mengubah level dan rekor Rush.</p>
+      <p class="muted">Masuk statistik. Tidak mengubah level dan rekor Rush. Soal di atas levelmu tidak masuk daftar kelemahan.</p>
     </header>
     <form id="custom-form">
       <fieldset><legend>Operasi dan level</legend>${rows}</fieldset>
