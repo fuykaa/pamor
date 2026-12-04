@@ -2,10 +2,10 @@
 
 *Forge a sharper mind, one rep at a time.*
 
-Latihan singkat untuk mental math, memori, logic, dan spasial. Soal dibuat otomatis dan levelnya
-menyesuaikan kemampuan. Bisa dimainkan dengan keyboard di laptop atau layar sentuh di ponsel,
-dipasang sebagai app (PWA), dan jalan tanpa internet. Semua data tersimpan di perangkat: tanpa akun,
-tanpa server.
+Latihan singkat untuk mental math, memori, penalaran logis, dan spasial, yaitu jenis kemampuan yang
+sering muncul di psikotes dan tes potensi. Soal dibuat otomatis dan levelnya menyesuaikan kemampuan. Bisa
+dimainkan dengan keyboard di laptop atau layar sentuh di ponsel, dipasang sebagai app (PWA), dan jalan
+tanpa internet. Semua data tersimpan di perangkat: tanpa akun, tanpa server, tanpa iklan.
 
 <p>
   <img src="docs/laptop-beranda.png" alt="Beranda Spasial di laptop: tiap mode menampilkan soal aslinya dalam ukuran mini" width="62%" />

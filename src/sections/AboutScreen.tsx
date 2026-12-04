@@ -23,7 +23,7 @@ export function AboutScreen() {
       <header>
         <h1>Tentang Pamor</h1>
         <p lang="en">Forge a sharper mind, one rep at a time.</p>
-        <p className="muted">Latihan singkat untuk mental math, memori, logic, dan spasial.</p>
+        <p className="muted">Latihan singkat untuk mental math, memori, penalaran, dan spasial.</p>
       </header>
       <article className="prose">
         <section>
@@ -31,6 +31,15 @@ export function AboutScreen() {
           <p>
             Pamor adalah pola berkilau di bilah keris. Pola itu muncul karena logamnya dilipat dan ditempa berulang kali
             sampai tajam. Latihan di sini bekerja dengan cara yang sama: sedikit setiap hari, diulang terus.
+          </p>
+        </section>
+        <section>
+          <h2>Untuk siapa</h2>
+          <p>
+            Untuk siapa pun yang ingin menjaga kemampuan dasar tetap tajam, termasuk yang sedang bersiap menghadapi
+            psikotes atau tes potensi. Jenis soalnya mirip beberapa bagian tes itu: berhitung cepat, penalaran logis, dan
+            bangun ruang. Pamor bukan bank soal tes. Untuk persiapan, padukan dengan latihan soal dan simulasi yang sesuai
+            format tes yang kamu hadapi.
           </p>
         </section>
         <section>

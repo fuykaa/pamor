@@ -1,7 +1,7 @@
 {
   "name": "Pamor",
   "short_name": "Pamor",
-  "description": "Latihan mental math, memori, logic, dan spasial. Berjalan offline, data tersimpan di perangkat.",
+  "description": "Latihan harian mental math, penalaran, memori, dan spasial, yaitu jenis kemampuan yang diuji di psikotes dan tes potensi. Gratis, offline, tanpa akun.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
