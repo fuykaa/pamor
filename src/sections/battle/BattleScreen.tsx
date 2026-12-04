@@ -40,6 +40,23 @@ import { battleAvailable, connect, type ConnectStatus, type Message, type Transp
 
 export const startBattle = (code?: string) => show({ name: 'battle', id: nextGameId(), code });
 
+/** Tiga titik berdenyut: tanda app sedang menunggu, bukan macet. */
+const Dots = () => (
+  <span className="dots" aria-hidden="true">
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
+/** Titik hijau "Tersambung" atau titik redup "Menyambung". */
+const Link = ({ status }: { status: ConnectStatus }) => (
+  <span className="link-status" data-status={status} id="battle-link-status">
+    <span className="light" aria-hidden="true" />
+    {status === 'ready' ? 'Tersambung' : status === 'error' ? 'Tidak tersambung' : 'Menyambung'}
+  </span>
+);
+
 const shareLink = (code: string) => `${window.location.origin}${window.location.pathname}#battle=${code}`;
 
 /* ---------- persiapan: nama, buat ruang, atau gabung ---------- */
@@ -319,6 +336,12 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, index, role]);
 
+  // Getar singkat saat lawan masuk ruang tunggu.
+  const guestName = state?.names.guest;
+  useEffect(() => {
+    if (role === 'host' && guestName) navigator.vibrate?.(60);
+  }, [guestName, role]);
+
   // Riwayat di perangkat ini, sekali per pertandingan.
   useEffect(() => {
     if (!state || state.phase !== 'over' || !state.winner || recorded.current === state.seed) return;
@@ -401,7 +424,15 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
   if (status === 'error') {
     return frame(<p className="instruction">Tidak bisa tersambung ke server battle. Periksa internet, lalu coba lagi.</p>);
   }
-  if (!state) return frame(<p className="instruction">Mencari ruang {code}…</p>, 'menyambung');
+  if (!state) {
+    return frame(
+      <p className="instruction">
+        Mencari ruang {code}
+        <Dots />
+      </p>,
+      <Link status={status} />,
+    );
+  }
 
   const opponent = role === 'host' ? state.names.guest : state.names.host;
 
@@ -447,20 +478,25 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
             ))}
           </div>
         </div>
-        <p className="instruction" id="battle-lobby">
-          {role === 'host'
-            ? opponent
-              ? `${opponent} sudah masuk.`
-              : 'Menunggu lawan masuk. Kirim kode atau link ruang ke temanmu.'
-            : `Menunggu ${state.names.host} memulai.`}
-        </p>
+        {role === 'host' && opponent ? (
+          // key: animasi masuk diputar lagi setiap ada lawan baru.
+          <p className="instruction joined" id="battle-lobby" key={opponent}>
+            <strong>{opponent}</strong> sudah masuk.
+          </p>
+        ) : (
+          <p className="instruction" id="battle-lobby">
+            {role === 'host' ? 'Menunggu lawan masuk' : `Menunggu ${state.names.host} memulai`}
+            <Dots />
+            {role === 'host' && <span className="muted block">Kirim kode atau link ruang ke temanmu.</span>}
+          </p>
+        )}
         {role === 'host' && (
           <button className="primary" data-action="battle-start" disabled={!opponent} onClick={start}>
             {!touch && <Kbd>Enter</Kbd>} Mulai
           </button>
         )}
       </>,
-      'ruang tunggu',
+      <Link status={status} />,
     );
   }
 

@@ -79,6 +79,8 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   const code = await text('.room-code');
   check('ruang dibuat dengan kode 4 angka', /^\d{4}$/.test(code), code);
   check('Mulai belum bisa tanpa lawan', await js(`document.querySelector('[data-action=battle-start]').disabled`));
+  check('ruang tunggu muat tanpa gulir di laptop', await js(`document.documentElement.scrollHeight <= innerHeight`), String(await js(`document.documentElement.scrollHeight`)));
+  check('ruang tunggu: tanda tersambung dan titik menunggu', (await text('#battle-link-status')) === 'Tersambung' && (await js(`document.querySelectorAll('#battle-lobby .dots i').length`)) === 3);
   await shot('B-ruang-tunggu');
 
   await send2('Page.navigate', { url: `${APP_URL}#battle=${code}` });
@@ -90,6 +92,8 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   await waitFor(`document.querySelector('#battle-lobby')?.textContent.includes('Budi sudah masuk')`, 'Budi masuk', 8000);
   await waitFor2(`document.querySelector('#battle-lobby')?.textContent.includes('Menunggu Andi memulai')`, 'Budi menunggu', 8000);
   check('kedua pemain bertemu di ruang tunggu', true);
+  check('lawan masuk ditandai dengan animasi', await js(`document.querySelector('#battle-lobby').classList.contains('joined')`));
+  await shot('B-lawan-masuk');
   check('lawan tidak bisa mengubah pengaturan', await js2(`[...document.querySelectorAll('.segmented button')].every((b) => b.disabled)`));
   await js(`document.querySelector('[data-level="1"]').click()`);
   await waitFor2(`document.querySelector('[data-level="1"]').getAttribute('aria-pressed') === 'true'`, 'pengaturan sampai ke lawan');
