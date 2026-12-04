@@ -937,3 +937,47 @@ button:disabled {
     grid-column: 1;
   }
 }
+
+/* Hitung kubus: tiga tampak dengan ukuran petak yang sama. */
+.views {
+  --cell: min(2.25rem, 7dvh, 9vw);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+.views figure {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: center;
+}
+
+.views .view {
+  width: calc(var(--cell) * var(--cols));
+}
+
+.view .slot {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.view .block {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 0.08;
+}
+
+.view .front-edge {
+  stroke: var(--fg);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.views .reveal .shape {
+  width: calc(var(--cell) * 4);
+}

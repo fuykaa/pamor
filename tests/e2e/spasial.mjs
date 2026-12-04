@@ -41,6 +41,26 @@ export default async function ({ reload, waitFor, problems, sleep, send, js, pre
     return matches[0];
   }
 
+  // Hitung kubus: baca tiga tampak dari layar. Tinggi tiap petak = yang lebih rendah dari depan dan kanan.
+  async function countAnswer() {
+    const { views, options } = await js(`(() => {
+      const blocks = (svg) => [...svg.querySelectorAll('rect.block')].map((r) => [r.x.baseVal.value, r.y.baseVal.value]);
+      const size = (svg) => { const v = svg.viewBox.baseVal; return [Math.round(v.width - 0.24), Math.round(v.height - 0.24)]; };
+      return {
+        views: [...document.querySelectorAll('.views svg.view')].map((svg) => ({ blocks: blocks(svg), size: size(svg) })),
+        options: [...document.querySelectorAll('.options .choice')].map((b) => Number(b.textContent.trim().split(/\\s+/).at(-1))),
+      };
+    })()`);
+    const [top, front, right] = views;
+    const [cols, rows] = top.size;
+    const tall = (view, col) => view.blocks.filter(([x]) => x === col).length;
+    let total = 0;
+    for (const [c, r] of top.blocks) total += Math.min(tall(front, c), tall(right, rows - 1 - r));
+    const index = options.indexOf(total);
+    if (index < 0 || cols !== front.size[0] || rows !== right.size[0]) throw new Error(`hitung kubus: ${total} tidak ada di ${options}`);
+    return index;
+  }
+
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
@@ -48,7 +68,7 @@ export default async function ({ reload, waitFor, problems, sleep, send, js, pre
   await send('Page.navigate', { url: 'http://localhost:5198/' });
   await sleep(1200);
   await press('a');
-  check('A membuka spasial', (await js(`document.querySelectorAll('[data-action=spatial-start]').length`)) === 3);
+  check('A membuka spasial', (await js(`document.querySelectorAll('[data-action=spatial-start]').length`)) === 4);
   check('beranda 4 tab muat', await js(`document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth`));
   await shot('S-home');
   const spatial = async () => (await stored())?.spatial ?? { attempts: [], levels: {} };
@@ -120,6 +140,14 @@ export default async function ({ reload, waitFor, problems, sleep, send, js, pre
       if ((await text('#feedback')) !== 'Benar') throw new Error(`lipat level ${level}: kunci tidak cocok`);
       await sleep(800);
     }
+    await setLevel('count', level, '4');
+    for (let i = 0; i < 6; i++) {
+      const right = await countAnswer();
+      if (i === 0 && level >= 4) { await shot(`S-kubus-${level}`); fits.push(await js(`document.documentElement.scrollHeight`)); }
+      await press(String(right + 1));
+      if ((await text('#feedback')) !== 'Benar') throw new Error(`hitung kubus level ${level}: kunci tidak cocok`);
+      await sleep(800);
+    }
     await setLevel('rotate3d', level, '2');
     await shot(`S-3d-${level}`);
     fits.push(await js(`document.documentElement.scrollHeight`));
@@ -127,10 +155,19 @@ export default async function ({ reload, waitFor, problems, sleep, send, js, pre
     const verdict = await text('#feedback');
     check(`3D level ${level} bisa dijawab`, verdict === 'Benar' || verdict.includes('cermin'), verdict);
   }
-  check('40 soal 2D dan 40 lipat kertas cocok dengan kunci', true);
+  check('40 soal 2D, 40 lipat kertas, 30 hitung kubus cocok dengan kunci', true);
   check('layar soal muat tanpa gulir', fits.every((h) => h <= 620), fits.join(' / '));
   await press('Enter');
   await shot('S-3d-sesudah');
+  await press('Escape');
+
+  // Hitung kubus salah: susunan aslinya muncul, layar tetap muat.
+  await setLevel('count', 5, '4');
+  await press(String(((await countAnswer()) + 1) % 4 + 1));
+  check('hitung kubus salah: penjelasan dan susunan aslinya', (await text('#feedback')).startsWith('Belum tepat') && (await js(`!!document.querySelector('.reveal svg polygon')`)));
+  check('hitung kubus salah: jawaban benar ditandai', await js(`!!document.querySelector('.choice.right') && !document.querySelector('.choice.right.chosen')`));
+  check('hitung kubus salah: masih muat tanpa gulir', (await js(`document.documentElement.scrollHeight`)) <= 620, String(await js(`document.documentElement.scrollHeight`)));
+  await shot('S-kubus-salah');
   await press('Escape');
 
   await setLevel('fold', 3, '3');
@@ -141,7 +178,7 @@ export default async function ({ reload, waitFor, problems, sleep, send, js, pre
 
   await press('a');
   await press('p');
-  check('progress spasial: 6 grafik tanpa NaN', (await js(`document.querySelectorAll('svg').length`)) === 6 && !(await js(`document.querySelector('#app').innerHTML.includes('NaN')`)));
+  check('progress spasial: 8 grafik tanpa NaN', (await js(`document.querySelectorAll('svg').length`)) === 8 && !(await js(`document.querySelector('#app').innerHTML.includes('NaN')`)));
   await press('Escape');
   await press('m');
   check('M kembali ke math', await js(`!!document.querySelector('[data-action=daily]')`));

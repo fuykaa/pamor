@@ -34,7 +34,8 @@ describe('kenalan', () => {
   });
 
   it('banyak orang menyesuaikan dan wajah terpakai dicatat terbatas', () => {
-    expect([nextFaceCount(5, 4), nextFaceCount(5, 3), nextFaceCount(5, 2)]).toEqual([6, 5, 4]);
+    expect([nextFaceCount(5, 5), nextFaceCount(5, 4), nextFaceCount(5, 3), nextFaceCount(5, 2)]).toEqual([6, 6, 5, 4]);
+    expect([nextFaceCount(10, 8)]).toEqual([10]);
     expect([nextFaceCount(3, 0), nextFaceCount(12, 12)]).toEqual([3, 12]);
     const many = Array.from({ length: SEEN_LIMIT + 5 }, (_, i) => `x${i}`);
     const memory = addSession(emptyMemory(), { t: 1, kind: 'names', level: 4, score: 4 }, many);

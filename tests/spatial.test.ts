@@ -7,6 +7,11 @@ import {
   VIEW,
   addSpatialAttempt,
   allVisible,
+  countPuzzle,
+  cubeCount,
+  cubeViews,
+  hasOneCount,
+  heightCells,
   emptySpatial,
   foldPuzzle,
   foldRegion,
@@ -20,6 +25,7 @@ import {
   unfold,
   type Cell,
   type Fold,
+  type Heights,
   type Hole,
   type Region,
 } from '../src/core/spatial';
@@ -135,6 +141,64 @@ describe('lipat kertas', () => {
       }
     });
   }
+});
+
+describe('hitung kubus', () => {
+  it('tampak atas, depan, dan kanan', () => {
+    const h: Heights = [
+      [0, 2, 1],
+      [3, 1, 0],
+    ];
+    expect(cubeViews(h)).toEqual({
+      top: [
+        [false, true, true],
+        [true, true, false],
+      ],
+      front: [3, 2, 1],
+      side: [2, 3],
+    });
+    expect(cubeCount(h)).toBe(7);
+    expect(heightCells(h)).toHaveLength(7);
+  });
+
+  it('aturan jawaban pasti sama dengan mencoba semua susunan 3x3 setinggi 3', () => {
+    // Kelompokkan semua 4^9 susunan menurut tiga tampaknya.
+    const groups = new Map<string, number>();
+    const all: Heights[] = [];
+    for (let code = 0; code < 4 ** 9; code++) {
+      const flat = Array.from({ length: 9 }, (_, i) => Math.floor(code / 4 ** i) % 4);
+      const h = [flat.slice(0, 3), flat.slice(3, 6), flat.slice(6, 9)];
+      const key = JSON.stringify(cubeViews(h));
+      groups.set(key, (groups.get(key) ?? 0) + 1);
+      all.push(h);
+    }
+    let unique = 0;
+    for (const h of all) {
+      const alone = groups.get(JSON.stringify(cubeViews(h))) === 1;
+      expect(hasOneCount(h)).toBe(alone);
+      if (alone) unique++;
+    }
+    expect(unique).toBeGreaterThan(100);
+  }, 30_000);
+
+  it('soal setiap level: jawaban pasti, ada di pilihan, pilihan berurutan', () => {
+    const rng = seededRng(21);
+    for (let level = 1; level <= 5; level++) {
+      for (let i = 0; i < 40; i++) {
+        const p = countPuzzle(level, rng);
+        expect(hasOneCount(p.heights)).toBe(true);
+        expect(p.options[p.answer]).toBe(cubeCount(p.heights));
+        expect(p.options).toEqual(p.options.map((_, k) => p.options[0] + k));
+        expect(Math.max(...p.heights.flat())).toBe(p.maxHeight);
+      }
+    }
+  });
+
+  it('jawaban tidak selalu di posisi yang sama', () => {
+    const rng = seededRng(5);
+    const spots = new Set(Array.from({ length: 60 }, () => countPuzzle(3, rng).answer));
+    expect(spots.size).toBe(4);
+  });
 });
 
 describe('level spasial', () => {

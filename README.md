@@ -19,7 +19,7 @@ tanpa server.
 | Math | Daily, Rush 60 detik, Weakness drill, Custom; 4 operasi masing-masing 5 level |
 | Memori | Digit span maju dan mundur, N-back, recall kata, Kenalan (hafal wajah dan nama) |
 | Logic | Ksatria vs pembohong, puzzle urutan antrean |
-| Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas |
+| Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas, hitung kubus dari tampak atas, depan, dan kanan |
 
 Ada juga grafik Progress per hari, statistik per skill, dan ekspor/impor cadangan data.
 
@@ -46,6 +46,9 @@ punya lebih dari satu jawaban. Maka setiap jenis soal punya penjaminnya sendiri:
 - Lipat kertas: jawaban dihitung dengan mensimulasikan lipatan. Dua pengecoh punya jumlah lubang dan
   simetri yang sama dengan jawaban, jadi jawaban tidak bisa ditebak hanya dengan menghitung lubang. Satu
   pengecoh lagi meniru kesalahan umum saat membuka lipatan.
+- Hitung kubus: dari tiga tampak saja, jumlah kubus sering tidak bisa dipastikan. Soal hanya dipakai
+  kalau tidak ada susunan lain dengan tampak yang sama. Aturan pemeriksanya dibuktikan di unit test
+  dengan mencoba semua 262.144 susunan 3×3 setinggi 3.
 
 **Level adaptif per skill.** Math dinilai tiap 10 jawaban (akurasi dan kecepatan), logic dari benar atau
 salah beruntun, spasial per sesi. Weakness drill memilih soal dari skill yang sering salah atau lambat.
@@ -133,8 +136,11 @@ Netlify, Cloudflare Pages), termasuk di subfolder. Service worker hanya aktif di
 - **Custom:** tidak mengubah level atau rekor. Soal di atas levelmu tidak masuk daftar kelemahan.
 - **Digit span:** mulai 3 angka, selesai setelah dua kali gagal di panjang yang sama.
 - **N-back:** 20 huruf dinilai, 6 di antaranya target. Akurasi dihitung sebagai rata-rata ketepatan pada
-  target dan bukan target, jadi diam saja atau menekan terus sama-sama dapat 50%.
-- **Recall kata dan Kenalan:** jumlahnya bertambah kalau 80% teringat, berkurang kalau di bawah 50%.
+  target dan bukan target, jadi diam saja atau menekan terus sama-sama dapat 50%. N naik hanya kalau
+  salah paling banyak 1 (target terlewat ditambah salah pencet), turun kalau akurasi di bawah 70%.
+- **Recall kata dan Kenalan:** jumlahnya bertambah satu hanya kalau salah paling banyak 1, berkurang
+  kalau yang teringat di bawah 50%. Aturan ketat ini datang dari masukan penguji: lupa 2 kata tapi tetap
+  naik terasa terlalu lunak.
   Kenalan memakai 5 hitungan selingan sebelum menebak nama.
 - **Logic:** 5 soal per sesi. Naik setelah 3 benar beruntun, turun setelah 2 salah beruntun.
 - **Spasial:** 10 soal per sesi. Naik kalau 9 ke atas benar, turun kalau 6 ke bawah.

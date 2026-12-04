@@ -1,6 +1,6 @@
 // Gambar soal spasial sebagai komponen SVG.
-import type { ReactNode } from 'react';
-import { VIEW, apply, foldRegion, type Cell, type Fold, type Hole, type Region } from '../../core/spatial';
+import type { CSSProperties, ReactNode } from 'react';
+import { VIEW, apply, cubeViews, foldRegion, type Cell, type Fold, type Heights, type Hole, type Region } from '../../core/spatial';
 
 const f = (n: number) => Math.round(n * 100) / 100;
 
@@ -37,13 +37,17 @@ const FACES: { normal: Cell; corners: Cell[] }[] = [0, 1, 2].flatMap((axis) =>
   }),
 );
 
-/** Susunan kubus: kubus terjauh digambar dulu, hanya sisi yang menghadap penonton. */
-export function CubeShape({ cells, label }: { cells: Cell[]; label: string }) {
+/**
+ * Susunan kubus: kubus terjauh digambar dulu, hanya sisi yang menghadap penonton.
+ * Tanpa `fit`, skalanya tetap supaya dua gambar rotasi bisa dibandingkan; dengan `fit`, gambar memenuhi kotaknya.
+ */
+export function CubeShape({ cells, label, fit = false }: { cells: Cell[]; label: string; fit?: boolean }) {
   const centers = cells.map((c) => apply(VIEW, c));
   const middle = [0, 1].map(
     (i) => (Math.min(...centers.map((c) => c[i])) + Math.max(...centers.map((c) => c[i]))) / 2,
   );
   const order = cells.map((_, i) => i).sort((a, b) => centers[a][2] - centers[b][2]);
+  const outline: number[][] = [];
   const polygons = order.flatMap((i) =>
     FACES.flatMap(({ normal, corners }, face) => {
       if (apply(VIEW, normal)[2] <= 0) return [];
@@ -53,6 +57,7 @@ export function CubeShape({ cells, label }: { cells: Cell[]; label: string }) {
       const points = corners
         .map((c) => {
           const p = apply(VIEW, [x + c[0], y + c[1], z + c[2]]);
+          outline.push([p[0] - middle[0], middle[1] - p[1]]);
           return `${f(p[0] - middle[0])},${f(middle[1] - p[1])}`;
         })
         .join(' ');
@@ -62,8 +67,13 @@ export function CubeShape({ cells, label }: { cells: Cell[]; label: string }) {
     }),
   );
   // Skala tetap, jadi ukuran kubus sama di kedua gambar.
+  let box = '-4.5 -4.5 9 9';
+  if (fit && outline.length) {
+    const half = Math.max(...outline.flat().map(Math.abs)) + 0.2;
+    box = `${f(-half)} ${f(-half)} ${f(half * 2)} ${f(half * 2)}`;
+  }
   return (
-    <svg className="shape" viewBox="-4.5 -4.5 9 9" role="img" aria-label={label}>
+    <svg className="shape" viewBox={box} role="img" aria-label={label}>
       {polygons}
     </svg>
   );
@@ -153,5 +163,77 @@ export function Unfolded({ grid, holes, label }: { grid: number; holes: Hole[]; 
       <Paper r={{ x0: 0, x1: grid, y0: 0, y1: grid }} />
       <Holes holes={holes} grid={grid} />
     </Sheet>
+  );
+}
+
+/* ---------- tampak untuk hitung kubus ---------- */
+
+/** Satu tampak: petak terisi diberi warna, sisi depan susunan ditandai garis tebal. */
+function ViewGrid({
+  cols,
+  rows,
+  filled,
+  front,
+  label,
+}: {
+  cols: number;
+  rows: number;
+  filled: (col: number, row: number) => boolean;
+  front: 'bottom' | 'left' | null;
+  label: string;
+}) {
+  const cells = Array.from({ length: rows }, (_, row) => Array.from({ length: cols }, (_, col) => [col, row]))
+    .flat()
+    .map(([col, row]) => (
+      <rect key={`${col},${row}`} className={filled(col, row) ? 'block' : 'slot'} x={col} y={row} width="1" height="1" />
+    ));
+  return (
+    <svg
+      className="view"
+      style={{ '--cols': cols } as CSSProperties}
+      viewBox={`-0.12 -0.12 ${cols + 0.24} ${rows + 0.24}`}
+      role="img"
+      aria-label={label}
+    >
+      {cells}
+      {front === 'bottom' && <line className="front-edge" x1="0" x2={cols} y1={rows} y2={rows} />}
+      {front === 'left' && <line className="front-edge" x1="0" x2="0" y1="0" y2={rows} />}
+    </svg>
+  );
+}
+
+/** Tampak atas, depan, dan kanan. Ukuran petak sama di ketiganya supaya bisa dicocokkan. */
+export function CubeViews({ heights, maxHeight }: { heights: Heights; maxHeight: number }) {
+  const { top, front, side } = cubeViews(heights);
+  const rows = heights.length;
+  const cols = heights[0].length;
+  return (
+    <>
+      <figure>
+        <ViewGrid cols={cols} rows={rows} filled={(c, r) => top[r][c]} front="bottom" label="Tampak atas, sisi depan di bawah" />
+        <figcaption>Atas</figcaption>
+      </figure>
+      <figure>
+        <ViewGrid
+          cols={cols}
+          rows={maxHeight}
+          filled={(c, y) => front[c] >= maxHeight - y}
+          front={null}
+          label="Tampak depan"
+        />
+        <figcaption>Depan</figcaption>
+      </figure>
+      <figure>
+        {/* Dilihat dari kanan, sisi depan susunan ada di kiri gambar. */}
+        <ViewGrid
+          cols={rows}
+          rows={maxHeight}
+          filled={(j, y) => side[rows - 1 - j] >= maxHeight - y}
+          front="left"
+          label="Tampak kanan, sisi depan di kiri"
+        />
+        <figcaption>Kanan</figcaption>
+      </figure>
+    </>
   );
 }

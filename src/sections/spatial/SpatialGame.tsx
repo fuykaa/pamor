@@ -3,7 +3,10 @@ import {
   SPATIAL_NAME,
   SPATIAL_SESSION,
   addSpatialAttempt,
+  countPuzzle,
+  cubeCount,
   foldPuzzle,
+  heightCells,
   nextSpatialLevel,
   rotation2d,
   rotation3d,
@@ -15,7 +18,7 @@ import { nextGameId } from '../../app/screens';
 import { commit, getData, show } from '../../app/state';
 import { TouchButton, useTouch } from '../../app/touch';
 import { PuzzleFrame, usePuzzleKeys } from '../puzzle';
-import { CubeShape, FlatShape, FoldSteps, Unfolded } from './draw';
+import { CubeShape, CubeViews, FlatShape, FoldSteps, Unfolded } from './draw';
 
 /** Jawaban benar langsung lanjut; yang salah menunggu Enter supaya sempat dipelajari. */
 const ADVANCE_MS = 700;
@@ -76,7 +79,10 @@ interface Puzzle {
   answer: number;
   explanation: string;
   hint: string;
-  fold: boolean;
+  /** pair: dua gambar lalu dua tombol. fold dan count: gambar di atas pertanyaan, empat pilihan. */
+  layout: 'pair' | 'fold' | 'count';
+  /** Ditampilkan di samping gambar setelah jawaban salah, untuk dipelajari. */
+  reveal?: ReactNode;
 }
 
 function makePuzzle(kind: SpatialKind, level: number): Puzzle {
@@ -111,7 +117,7 @@ function makePuzzle(kind: SpatialKind, level: number): Puzzle {
         ? 'Belum tepat. Yang kanan bayangan cermin, diputar apa pun tidak akan sama.'
         : `Belum tepat. Yang kanan bentuk yang sama, diputar ${p.angle} derajat searah jarum jam.`,
       hint: rotationHint,
-      fold: false,
+      layout: 'pair',
     };
   }
   if (kind === 'rotate3d') {
@@ -131,7 +137,30 @@ function makePuzzle(kind: SpatialKind, level: number): Puzzle {
         ? 'Belum tepat. Yang kanan bayangan cermin. Telusuri belokan lengannya dari satu ujung.'
         : 'Belum tepat. Yang kanan susunan yang sama, hanya diputar.',
       hint: rotationHint,
-      fold: false,
+      layout: 'pair',
+    };
+  }
+  if (kind === 'count') {
+    const p = countPuzzle(level);
+    return {
+      question: 'Berapa jumlah kubusnya? Kubus selalu ditumpuk dari lantai. Garis tebal menandai sisi depan.',
+      pictures: <CubeViews heights={p.heights} maxHeight={p.maxHeight} />,
+      choices: p.options.map((n, i) => (
+        <>
+          <Kbd>{i + 1}</Kbd> {n}
+        </>
+      )),
+      keys: [['1'], ['2'], ['3'], ['4']],
+      answer: p.answer,
+      explanation: `Belum tepat. Jawabannya ${cubeCount(p.heights)} kubus. Di tiap petak tampak atas, tinggi tumpukannya adalah yang lebih rendah dari tampak depan dan kanan.`,
+      hint: 'Tombol 1 sampai 4 untuk memilih, Esc untuk berhenti',
+      layout: 'count',
+      reveal: (
+        <figure className="reveal">
+          <CubeShape cells={heightCells(p.heights)} label="Susunan kubus sebenarnya" fit />
+          <figcaption>Susunan aslinya</figcaption>
+        </figure>
+      ),
     };
   }
   const p = foldPuzzle(level);
@@ -152,7 +181,7 @@ function makePuzzle(kind: SpatialKind, level: number): Puzzle {
     answer: p.answer,
     explanation: `Belum tepat. Jawabannya ${p.answer + 1}: buka dari lipatan terakhir, lubang tercermin pada garis lipat.`,
     hint: 'Tombol 1 sampai 4 untuk memilih, Esc untuk berhenti',
-    fold: true,
+    layout: 'fold',
   };
 }
 
@@ -215,18 +244,24 @@ function SpatialRound({ kind, level, number, touch, onAnswer, onNext }: RoundPro
         )
       }
     >
-      {puzzle.fold && puzzle.pictures}
+      {puzzle.layout === 'fold' && puzzle.pictures}
+      {puzzle.layout === 'count' && (
+        <div className="views">
+          {puzzle.pictures}
+          {wrong && puzzle.reveal}
+        </div>
+      )}
       <p className="muted">{puzzle.question}</p>
-      {!puzzle.fold && puzzle.pictures}
-      <div className={puzzle.fold ? 'options' : 'actions center'}>
+      {puzzle.layout === 'pair' && puzzle.pictures}
+      <div className={puzzle.layout === 'pair' ? 'actions center' : 'options'}>
         {puzzle.choices.map((content, i) => (
           <button
             key={i}
             className={[
               'choice',
-              puzzle.fold && 'sheet-choice',
+              puzzle.layout === 'fold' && 'sheet-choice',
               chosen === i && 'chosen',
-              chosen !== null && i === puzzle.answer && puzzle.fold && 'right',
+              chosen !== null && i === puzzle.answer && puzzle.layout !== 'pair' && 'right',
             ]
               .filter(Boolean)
               .join(' ')}

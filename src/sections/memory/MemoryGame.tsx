@@ -316,7 +316,7 @@ function NBackRun({ kind, status, touch, n }: StepProps & { n: number }) {
   const { index, visible } = useSequence(round.letters.length, LETTERS, () => {
     const result = scoreNBack(round, round.letters.map((_, i) => !!pressed.current[i]));
     finishMemory({
-      session: { t: Date.now(), kind, score: result.accuracy, level: n },
+      session: { t: Date.now(), kind, score: result.accuracy, level: n, errors: result.misses + result.falseAlarms },
       headline: `${Math.round(result.accuracy * 100)}%`,
       unit: `akurasi ${n}-back`,
       detail: { type: 'nback', hits: result.hits, misses: result.misses, falseAlarms: result.falseAlarms },

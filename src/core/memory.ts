@@ -1,5 +1,5 @@
 import { dayKey, TREND_DAYS } from './daily';
-import { FACES_START, SEEN_LIMIT, nextFaceCount } from './names';
+import { FACES_START, MEMORY_SLIPS, SEEN_LIMIT, nextFaceCount } from './names';
 import { pick, randInt, type Rng } from './rng';
 import { WORDS } from './words';
 
@@ -21,6 +21,8 @@ export interface MemorySession {
   score: number;
   /** Digit span: sama dengan score. N-back: N. Kata: panjang daftar. Kenalan: banyak orang. */
   level: number;
+  /** Hanya N-back: target terlewat ditambah salah pencet. Tidak ada di catatan lama. */
+  errors?: number;
 }
 
 export interface MemoryData {
@@ -139,8 +141,8 @@ export function scoreNBack(round: NBackRound, pressed: boolean[]): NBackResult {
   return { hits, misses, falseAlarms, accuracy };
 }
 
-export function nextN(n: number, accuracy: number): number {
-  if (accuracy >= 0.85) return Math.min(NBACK_MAX, n + 1);
+export function nextN(n: number, accuracy: number, errors: number): number {
+  if (errors <= MEMORY_SLIPS) return Math.min(NBACK_MAX, n + 1);
   if (accuracy < 0.7) return Math.max(1, n - 1);
   return n;
 }
@@ -168,7 +170,7 @@ export function scoreWords(list: string[], typed: string[]) {
 
 export function nextWordCount(count: number, recalled: number): number {
   const share = recalled / count;
-  if (share >= 0.8) return Math.min(WORDS_MAX, count + 2);
+  if (count - recalled <= MEMORY_SLIPS) return Math.min(WORDS_MAX, count + 1);
   if (share < 0.5) return Math.max(WORDS_MIN, count - 2);
   return count;
 }
@@ -186,7 +188,7 @@ export function addSession(
     seen: [...memory.seen, ...faces].slice(-SEEN_LIMIT),
   };
   if (session.kind === 'names') next.names = nextFaceCount(session.level, session.score);
-  if (session.kind === 'nback') next.nback = nextN(session.level, session.score);
+  if (session.kind === 'nback') next.nback = nextN(session.level, session.score, session.errors ?? Infinity);
   if (session.kind === 'words') next.words = nextWordCount(session.level, session.score);
   return next;
 }

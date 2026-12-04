@@ -50,9 +50,15 @@ export function makePeople(
 export const nameMatches = (typed: string, name: string) =>
   typed.trim().toLowerCase() === name.toLowerCase();
 
+/**
+ * Batas salah agar naik level di semua latihan memori (Kenalan, recall kata, N-back):
+ * naik hanya kalau salah paling banyak 1.
+ */
+export const MEMORY_SLIPS = 1;
+
 export function nextFaceCount(count: number, recalled: number): number {
   const share = recalled / count;
-  if (share >= 0.8) return Math.min(FACES_MAX, count + 1);
+  if (count - recalled <= MEMORY_SLIPS) return Math.min(FACES_MAX, count + 1);
   if (share < 0.5) return Math.max(FACES_MIN, count - 1);
   return count;
 }

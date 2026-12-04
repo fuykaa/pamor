@@ -70,7 +70,7 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   /* ---------- spasial ---------- */
   await tap('[data-section=spatial]');
   await sleep(150);
-  for (const kind of ['rotate2d', 'rotate3d', 'fold']) {
+  for (const kind of ['rotate2d', 'rotate3d', 'fold', 'count']) {
     await tap(`[data-action=spatial-start][data-kind=${kind}]`);
     await sleep(150);
     check(`${kind}: tidak melebar`, await narrow(), await width());
@@ -112,5 +112,28 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   check('lipat level 5: semua pilihan terlihat tanpa gulir', await inView('.choice:last-child'));
   check('lipat level 5: pilihan dua kolom', await js(`getComputedStyle(document.querySelector('.options')).gridTemplateColumns.split(' ').length === 2`));
   await shot('PS-fold-5');
+
+  // Hitung kubus level 5: kisi 4 x 4 setinggi 4, lalu jawab salah supaya susunan aslinya ikut tampil.
+  await js(`(() => { const d = JSON.parse(localStorage.getItem('latihan-otak:v1')); d.spatial.levels.count = 5; localStorage.setItem('latihan-otak:v1', JSON.stringify(d)); })()`);
+  await send('Page.reload');
+  await sleep(1000);
+  await tap('[data-section=spatial]');
+  await sleep(150);
+  await tap('[data-action=spatial-start][data-kind=count]');
+  await sleep(150);
+  check('kubus level 5: tidak melebar', await narrow(), await width());
+  check('kubus level 5: petak tampak cukup besar', (await smallest('.view')) >= 120, String(await smallest('.view')));
+  check('kubus level 5: semua pilihan terlihat tanpa gulir', await inView('.choice:last-child'));
+  await shot('PS-count-5');
+  let missed = false;
+  for (let i = 0; i < 4 && !missed; i++) {
+    await tap(`.choice:nth-child(${i + 1})`);
+    await sleep(50);
+    missed = (await text('#feedback')).startsWith('Belum tepat');
+    if (!missed) await sleep(800);
+  }
+  check('kubus level 5 salah: tidak melebar', await narrow(), await width());
+  check('kubus level 5 salah: tombol Lanjut terlihat', await inView('[data-action=puzzle-next]'));
+  await shot('PS-count-5-salah');
   check('tidak ada galat konsol', problems.length === 0, problems.join(' | '));
 }

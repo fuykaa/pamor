@@ -61,12 +61,13 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   check('empat orang dikenalkan', first.size === 4 && new Set(first.values()).size === 4, [...first.values()].join(' '));
   check('ada hitungan selingan', (await text('#status')) === 'selingan 1 / 5');
   await distract();
-  await recall(first, 1, 'K-tebak');
-  check('skor 3 dari 4', (await text('.score')) === '3 dari 4 nama teringat', await text('.score'));
+  // Lupa 2 dari 4: dengan aturan ketat (naik hanya kalau salah paling banyak 1) jumlahnya tetap.
+  await recall(first, 2, 'K-tebak');
+  check('skor 2 dari 4', (await text('.score')) === '2 dari 4 nama teringat', await text('.score'));
   check('hasil menampilkan wajah dan nama', (await js(`[...document.querySelectorAll('.people img')].filter((i) => i.naturalWidth > 0).length`)) === 4 && (await text('.people')).includes('Lupa'));
   await shot('K-hasil');
   let m = await memory();
-  check('tersimpan, wajah dicatat, jumlah tetap 4', m.sessions.at(-1).kind === 'names' && m.seen.length === 4 && m.names === 4 && m.sessions.length === 2);
+  check('lupa 2: tersimpan, wajah dicatat, jumlah tetap 4', m.sessions.at(-1).kind === 'names' && m.seen.length === 4 && m.names === 4 && m.sessions.length === 2);
   await sleep(900);
   await press('Enter');
   await press('Enter');

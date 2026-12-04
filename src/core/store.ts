@@ -168,7 +168,8 @@ const isMemory = (v: unknown): v is MemoryData =>
       isCount(x.t) &&
       MEMORY_KINDS.includes(x.kind as MemoryKind) &&
       isCount(x.score) &&
-      isCount(x.level),
+      isCount(x.level) &&
+      (x.errors === undefined || isCount(x.errors)),
   );
 
 const isLogic = (v: unknown): v is LogicData => {
@@ -221,6 +222,7 @@ export function parseData(json: string): AppData {
     v.custom ??= null;
     v.logic ??= emptyLogic();
     v.spatial ??= emptySpatial();
+    if (isObject(v.spatial) && isObject(v.spatial.levels)) v.spatial.levels.count ??= 1;
     v.memory ??= emptyMemory();
     if (isObject(v.memory)) {
       v.memory.names ??= emptyMemory().names;

@@ -71,10 +71,23 @@ describe('N-back', () => {
     expect(scoreNBack(r, r.targets).accuracy).toBe(1);
   });
 
-  it('N naik, tetap, atau turun', () => {
-    expect([nextN(2, 0.9), nextN(2, 0.75), nextN(2, 0.6), nextN(1, 0), nextN(9, 1)]).toEqual([
-      3, 2, 1, 1, 9,
+  it('N naik hanya kalau salah paling banyak 1, turun kalau akurasi di bawah 70%', () => {
+    expect([nextN(2, 1, 0), nextN(2, 0.92, 1), nextN(2, 0.93, 2), nextN(2, 0.75, 4), nextN(2, 0.6, 8)]).toEqual([
+      3, 3, 2, 2, 1,
     ]);
+    expect([nextN(1, 0, 20), nextN(9, 1, 0)]).toEqual([1, 9]);
+  });
+
+  it('skor N-back: satu terlewat atau satu salah pencet sama-sama dihitung satu kesalahan', () => {
+    const r = nbackRound(2, seededRng(3));
+    const missOne = [...r.targets];
+    missOne[missOne.indexOf(true)] = false;
+    const res = scoreNBack(r, missOne);
+    expect(res.misses + res.falseAlarms).toBe(1);
+    const extra = [...r.targets];
+    extra[r.targets.findIndex((t, i) => !t && i >= r.n)] = true;
+    const res2 = scoreNBack(r, extra);
+    expect(res2.misses + res2.falseAlarms).toBe(1);
   });
 });
 
@@ -98,7 +111,8 @@ describe('recall kata', () => {
   });
 
   it('panjang daftar menyesuaikan', () => {
-    expect([nextWordCount(10, 8), nextWordCount(10, 6), nextWordCount(10, 4)]).toEqual([12, 10, 8]);
+    // Lupa 2 kata tidak lagi naik; naik pun hanya satu kata.
+    expect([nextWordCount(10, 10), nextWordCount(10, 9), nextWordCount(10, 8), nextWordCount(10, 4)]).toEqual([11, 11, 10, 8]);
     expect([nextWordCount(6, 0), nextWordCount(20, 20)]).toEqual([6, 20]);
   });
 });
@@ -107,9 +121,11 @@ describe('catatan memori', () => {
   const t = new Date(2026, 11, 3, 10).getTime();
 
   it('memperbarui N dan panjang daftar', () => {
-    let m = addSession(emptyMemory(), { t, kind: 'nback', level: 1, score: 0.9 });
+    let m = addSession(emptyMemory(), { t, kind: 'nback', level: 1, score: 0.92, errors: 1 });
     m = addSession(m, { t, kind: 'words', level: 8, score: 7 });
-    expect([m.nback, m.words, m.sessions.length]).toEqual([2, 10, 2]);
+    expect([m.nback, m.words, m.sessions.length]).toEqual([2, 9, 2]);
+    // Catatan N-back tanpa jumlah salah tidak pernah menaikkan N.
+    expect(addSession(emptyMemory(), { t, kind: 'nback', level: 1, score: 1 }).nback).toBe(1);
   });
 
   it('tren mengambil yang terbaik per hari', () => {

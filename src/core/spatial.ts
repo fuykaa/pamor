@@ -3,13 +3,14 @@ import { shuffled } from './names';
 import { median } from './progress';
 import { pick, randInt, type Rng } from './rng';
 
-export const SPATIAL_KINDS = ['rotate2d', 'rotate3d', 'fold'] as const;
+export const SPATIAL_KINDS = ['rotate2d', 'rotate3d', 'fold', 'count'] as const;
 export type SpatialKind = (typeof SPATIAL_KINDS)[number];
 
 export const SPATIAL_NAME: Record<SpatialKind, string> = {
   rotate2d: 'Rotasi 2D',
   rotate3d: 'Rotasi 3D',
   fold: 'Lipat kertas',
+  count: 'Hitung kubus',
 };
 
 export const SPATIAL_LEVELS = 5;
@@ -387,6 +388,98 @@ export function foldPuzzle(level: number, rng: Rng = Math.random): FoldPuzzle {
   }
 }
 
+/* ---------- hitung kubus dari tiga tampak ---------- */
+
+/**
+ * Tinggi tumpukan kubus per petak lantai: heights[baris][kolom]. Baris 0 paling belakang,
+ * kolom 0 paling kiri. Kubus selalu ditumpuk dari lantai, jadi tidak ada yang melayang.
+ */
+export type Heights = number[][];
+
+export interface CubeViews {
+  /** Tampak atas: petak lantai yang ada kubusnya. */
+  top: boolean[][];
+  /** Tampak depan: tumpukan tertinggi tiap kolom. */
+  front: number[];
+  /** Tampak kanan: tumpukan tertinggi tiap baris (baris 0 paling belakang). */
+  side: number[];
+}
+
+export function cubeViews(h: Heights): CubeViews {
+  return {
+    top: h.map((row) => row.map((v) => v > 0)),
+    front: h[0].map((_, c) => Math.max(...h.map((row) => row[c]))),
+    side: h.map((row) => Math.max(...row)),
+  };
+}
+
+const sameHeights = (a: Heights, b: Heights) => a.every((row, r) => row.every((v, c) => v === b[r][c]));
+
+/**
+ * Jawaban pasti satu kalau tidak ada susunan lain yang tiga tampaknya sama. Susunan apa pun yang cocok
+ * tidak bisa lebih tinggi dari min(tampak depan, tampak kanan) di tiap petak, jadi cukup diperiksa:
+ * susunan ini memang yang tertinggi itu, dan tiap tumpukan setinggi 2 atau lebih adalah satu-satunya
+ * puncak di baris atau kolomnya (kalau diturunkan, salah satu tampak pasti berubah).
+ */
+export function hasOneCount(h: Heights): boolean {
+  const { top, front, side } = cubeViews(h);
+  const highest = top.map((row, r) => row.map((filled, c) => (filled ? Math.min(front[c], side[r]) : 0)));
+  if (!sameHeights(h, highest)) return false;
+  return h.every((row, r) =>
+    row.every((v, c) => {
+      if (v < 2) return true;
+      const onlyInColumn = v === front[c] && h.filter((other) => other[c] === v).length === 1;
+      const onlyInRow = v === side[r] && row.filter((x) => x === v).length === 1;
+      return onlyInColumn || onlyInRow;
+    }),
+  );
+}
+
+export const cubeCount = (h: Heights) => h.flat().reduce((sum, v) => sum + v, 0);
+
+/** Petak lantai menjadi kubus untuk digambar 3D: x ke kanan, y ke atas, z ke depan. */
+export const heightCells = (h: Heights): Cell[] =>
+  h.flatMap((row, r) => row.flatMap((v, c) => Array.from({ length: v }, (_, y): Cell => [c, y, r])));
+
+export interface CountPuzzle {
+  kind: 'count';
+  level: number;
+  heights: Heights;
+  /** Tinggi gambar tampak depan dan kanan. */
+  maxHeight: number;
+  /** Empat angka berurutan; jawaban ada di posisi acak. */
+  options: number[];
+  answer: number;
+}
+
+const COUNT_LEVELS = [
+  { cols: 3, rows: 2, height: 2 },
+  { cols: 3, rows: 3, height: 2 },
+  { cols: 3, rows: 3, height: 3 },
+  { cols: 4, rows: 3, height: 3 },
+  { cols: 4, rows: 4, height: 4 },
+];
+
+export function countPuzzle(level: number, rng: Rng = Math.random): CountPuzzle {
+  const { cols, rows, height } = COUNT_LEVELS[level - 1];
+  for (;;) {
+    const random: Heights = Array.from({ length: rows }, () =>
+      Array.from({ length: cols }, () => (rng() < 0.3 ? 0 : randInt(rng, 1, height))),
+    );
+    // Ambil susunan tertinggi yang cocok dengan tampaknya; acak murni jarang punya jawaban pasti.
+    const { top, front, side } = cubeViews(random);
+    const heights = top.map((row, r) => row.map((filled, c) => (filled ? Math.min(front[c], side[r]) : 0)));
+    const filled = heights.flat().filter((v) => v > 0).length;
+    const tall = heights.flat().filter((v) => v >= 2).length;
+    if (filled < Math.ceil((rows * cols) / 2) || tall < (level === 1 ? 1 : 2)) continue;
+    if (Math.max(...heights.flat()) < height || !hasOneCount(heights)) continue;
+    const count = cubeCount(heights);
+    const first = Math.max(1, count - randInt(rng, 0, 3));
+    const options = [0, 1, 2, 3].map((i) => first + i);
+    return { kind: 'count', level, heights, maxHeight: height, options, answer: options.indexOf(count) };
+  }
+}
+
 /* ---------- level dan catatan ---------- */
 
 export interface SpatialAttempt {
@@ -407,7 +500,7 @@ export const MAX_SPATIAL_MS = 120_000;
 
 export const emptySpatial = (): SpatialData => ({
   attempts: [],
-  levels: { rotate2d: 1, rotate3d: 1, fold: 1 },
+  levels: { rotate2d: 1, rotate3d: 1, fold: 1, count: 1 },
 });
 
 export function addSpatialAttempt(data: SpatialData, attempt: SpatialAttempt): SpatialData {
