@@ -26,15 +26,19 @@ interface ModeProps {
   action: string;
   kind?: string;
   primary?: boolean;
+  /** Gambar kecil di sisi kanan kartu. */
+  art?: ReactNode;
   onClick: () => void;
 }
 
-export function ModeButton({ hotkey, title, about, action, kind, primary, onClick }: ModeProps) {
+export function ModeButton({ hotkey, title, about, action, kind, primary, art, onClick }: ModeProps) {
+  const classes = ['mode', primary && 'primary', art && 'with-art'].filter(Boolean).join(' ');
   return (
-    <button className={primary ? 'mode primary' : 'mode'} data-action={action} data-kind={kind} onClick={onClick}>
+    <button className={classes} data-action={action} data-kind={kind} onClick={onClick}>
       <Kbd>{hotkey}</Kbd>
       <strong>{title}</strong>
       <span>{about}</span>
+      {art}
     </button>
   );
 }

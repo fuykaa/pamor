@@ -7,6 +7,7 @@ import { ModeButton, ResultLayout, SharedModes, seconds } from '../app/common';
 import { show, useAppState } from '../app/state';
 import { startLogic, type LogicResult } from './logic/LogicGame';
 import { startMemory } from './memory/session';
+import { logicArt, memoryArt, spatialArt } from './mode-art';
 import { startSpatial, type SpatialResult } from './spatial/SpatialGame';
 
 /** Tombol angka di beranda bagian ini; true kalau dipakai. */
@@ -49,6 +50,7 @@ export function MemoryHome() {
           hotkey={String(i + 1)}
           title={MEMORY_NAME[kind]}
           about={about[kind]}
+          art={memoryArt(kind)}
           action="memory-start"
           kind={kind}
           onClick={() => startMemory(kind)}
@@ -71,6 +73,7 @@ export function LogicHome() {
             hotkey={String(i + 1)}
             title={LOGIC_NAME[kind]}
             about={`Level ${level} dari ${LOGIC_LEVELS}, ${levelSize(kind, level)} orang, ${SESSION_LENGTH} soal`}
+            art={logicArt(kind)}
             action="logic-start"
             kind={kind}
             onClick={() => startLogic(kind)}
@@ -92,6 +95,7 @@ export function SpatialHome() {
           hotkey={String(i + 1)}
           title={SPATIAL_NAME[kind]}
           about={`Level ${data.spatial.levels[kind]} dari ${SPATIAL_LEVELS}, ${SPATIAL_SESSION} soal`}
+          art={spatialArt(kind)}
           action="spatial-start"
           kind={kind}
           onClick={() => startSpatial(kind)}

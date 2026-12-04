@@ -191,7 +191,7 @@ td.current {
   justify-self: start;
 }
 
-.mode span {
+.mode > span:not(.art) {
   grid-column: 2;
   font-size: 0.875rem;
   color: var(--muted);
@@ -933,7 +933,7 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .mode span {
+  .mode > span:not(.art) {
     grid-column: 1;
   }
 }
@@ -980,4 +980,127 @@ button:disabled {
 
 .views .reveal .shape {
   width: calc(var(--cell) * 4);
+}
+
+/* Gambar kecil di kartu mode: soal asli versi mini (Spasial) atau simbol (Memori, Logic). */
+.mode.with-art {
+  grid-template-columns: 2.5rem 1fr auto;
+  column-gap: 0;
+}
+
+.mode .art {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.5rem;
+  margin-left: 0.75rem;
+  color: var(--accent);
+}
+
+.mode .art.wide {
+  width: 5.5rem;
+}
+
+.mode .art.widest {
+  width: 7rem;
+}
+
+.mode .art > svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+}
+
+.art .glyph {
+  font: 500 1.0625rem/1 var(--mono);
+  white-space: nowrap;
+}
+
+.art .stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .letter {
+  fill: currentColor;
+  font: 500 13px var(--mono);
+}
+
+.art .word-stack {
+  display: grid;
+  justify-items: end;
+  font: 500 0.6875rem/1.35 var(--mono);
+}
+
+.art .word-stack span:not(:first-child) {
+  opacity: 0.6;
+}
+
+.art .name-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+.art .name-card img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.art .queue {
+  display: flex;
+  gap: 0.25rem;
+  font: 500 0.8125rem/1 var(--mono);
+}
+
+.art .queue span {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+}
+
+.art .queue .first {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.art .views.mini {
+  --cell: 0.75rem;
+  gap: 0.3rem;
+  flex-wrap: nowrap;
+}
+
+.art .views.mini figure {
+  gap: 0;
+}
+
+.art .views.mini figcaption {
+  display: none;
+}
+
+.art .views.mini .view .front-edge {
+  stroke-width: 2;
+}
+
+@media (pointer: coarse) {
+  .mode.with-art {
+    grid-template-columns: 1fr auto;
+  }
+
+  .mode .art {
+    grid-column: 2;
+  }
 }

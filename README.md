@@ -8,7 +8,7 @@ dipasang sebagai app (PWA), dan jalan tanpa internet. Semua data tersimpan di pe
 tanpa server.
 
 <p>
-  <img src="docs/laptop-beranda.png" alt="Beranda di laptop: empat operasi dengan levelnya dan menu latihan" width="62%" />
+  <img src="docs/laptop-beranda.png" alt="Beranda Spasial di laptop: tiap mode menampilkan soal aslinya dalam ukuran mini" width="62%" />
   <img src="docs/ponsel-kenalan.png" alt="Latihan Kenalan di ponsel: wajah dan kolom tebak nama" width="28%" />
 </p>
 
