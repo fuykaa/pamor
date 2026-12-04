@@ -21,10 +21,18 @@ export function AboutScreen() {
   return (
     <>
       <header>
-        <h1>Tentang Latihan Otak</h1>
+        <h1>Tentang Pamor</h1>
+        <p lang="en">Forge a sharper mind, one rep at a time.</p>
         <p className="muted">Latihan singkat untuk mental math, memori, logic, dan spasial.</p>
       </header>
       <article className="prose">
+        <section>
+          <h2>Kenapa Pamor</h2>
+          <p>
+            Pamor adalah pola berkilau di bilah keris. Pola itu muncul karena logamnya dilipat dan ditempa berulang kali
+            sampai tajam. Latihan di sini bekerja dengan cara yang sama: sedikit setiap hari, diulang terus.
+          </p>
+        </section>
         <section>
           <h2>Cara kerjanya</h2>
           <p>

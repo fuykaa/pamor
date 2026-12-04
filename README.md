@@ -1,4 +1,6 @@
-# Latihan Otak
+# Pamor
+
+*Forge a sharper mind, one rep at a time.*
 
 Latihan singkat untuk mental math, memori, logic, dan spasial. Soal dibuat otomatis dan levelnya
 menyesuaikan kemampuan. Bisa dimainkan dengan keyboard di laptop atau layar sentuh di ponsel,
@@ -20,6 +22,9 @@ tanpa server.
 | Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas |
 
 Ada juga grafik Progress per hari, statistik per skill, dan ekspor/impor cadangan data.
+
+Namanya diambil dari *pamor*, pola berkilau di bilah keris yang terbentuk karena logamnya dilipat dan
+ditempa berulang kali sampai tajam. Begitu juga cara kerja app ini: latihan singkat, diulang tiap hari.
 
 ## Studi kasus
 
@@ -104,7 +109,7 @@ pemilik proyek.
     npm install     # sekali saja
     npm start       # membuka http://localhost:5199
 
-Di Windows bisa juga klik dua kali `Latihan Otak.cmd`. Jendela yang muncul adalah server-nya; tutup
+Di Windows bisa juga klik dua kali `Pamor.cmd`. Jendela yang muncul adalah server-nya; tutup
 jendela itu untuk berhenti.
 
 Untuk mencoba dari ponsel di Wi-Fi yang sama, jalankan `npm run dev -- --host` lalu buka alamat

@@ -1,6 +1,6 @@
 {
-  "name": "Latihan Otak",
-  "short_name": "Latihan Otak",
+  "name": "Pamor",
+  "short_name": "Pamor",
   "description": "Latihan mental math, memori, logic, dan spasial. Berjalan offline, data tersimpan di perangkat.",
   "lang": "id",
   "start_url": "./",

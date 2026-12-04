@@ -9,7 +9,7 @@ export default async function ({ problems, sleep, send, js, press, check, text, 
   check('beranda dengan tombol Tentang muat tanpa gulir', await js(`document.documentElement.scrollHeight <= innerHeight`), String(await js(`document.documentElement.scrollHeight`)));
   check('tombol Tentang sebaris dengan judul', await js(`(() => { const a = document.querySelector('[data-action=about]').getBoundingClientRect(), h = document.querySelector('.top h1').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (h.top + h.bottom) / 2) < 8; })()`));
   await press('t');
-  check('T membuka Tentang', (await screen()) === 'about' && (await text('h1')) === 'Tentang Latihan Otak');
+  check('T membuka Tentang', (await screen()) === 'about' && (await text('h1')) === 'Tentang Pamor');
   check('daftar tombol keyboard tampil di laptop', (await js(`document.querySelectorAll('.prose tr').length`)) >= 5);
   check('tautan kredit membuka tab baru dengan aman', await js(`[...document.querySelectorAll('.prose a')].every((a) => a.target === '_blank' && a.rel.includes('noopener'))`));
   await shot('tentang-laptop');
@@ -29,7 +29,7 @@ export default async function ({ problems, sleep, send, js, press, check, text, 
   await sleep(100);
 
   const manifest = await js(`fetch(document.querySelector('link[rel=manifest]').href).then((r) => r.json())`);
-  check('manifest terbaca', manifest?.name === 'Latihan Otak' && manifest.display === 'standalone', JSON.stringify(manifest?.name));
+  check('manifest terbaca', manifest?.name === 'Pamor' && manifest.display === 'standalone', JSON.stringify(manifest?.name));
   const icons = await js(`Promise.all(${JSON.stringify(manifest.icons.map((i) => i.src))}.map((src) =>
     fetch(new URL(src, document.querySelector('link[rel=manifest]').href)).then((r) => r.ok && r.headers.get('content-type').startsWith('image/'))))`);
   check('semua ikon manifest ada', icons.every(Boolean) && manifest.icons.some((i) => i.purpose === 'maskable'));

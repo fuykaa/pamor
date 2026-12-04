@@ -11,7 +11,7 @@ function exportData() {
   const blob = new Blob([JSON.stringify(getData())], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `latihan-otak-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `pamor-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
   show({ name: 'stats', notice: `Cadangan diunduh: ${link.download}` });
@@ -21,7 +21,7 @@ async function readImport(file: File) {
   try {
     show({ name: 'stats', pending: parseData(await file.text()) });
   } catch {
-    show({ name: 'stats', notice: 'Berkas itu bukan cadangan Latihan Otak yang utuh. Data sekarang tidak diubah.' });
+    show({ name: 'stats', notice: 'Berkas itu bukan cadangan Pamor yang utuh. Data sekarang tidak diubah.' });
   }
 }
 

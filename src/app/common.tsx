@@ -56,7 +56,7 @@ export function Tabs() {
   return (
     <header className="top">
       <div className="brand">
-        <h1>Latihan Otak</h1>
+        <h1>Pamor</h1>
         <button className="about-link" data-action="about" title="Tentang (T)" onClick={() => show({ name: 'about' })}>
           ?<span className="visually-hidden"> Tentang app</span>
         </button>
