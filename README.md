@@ -91,7 +91,8 @@ Beberapa bug yang tertangkap dengan cara ini:
 - Dampaknya nyata tapi spesifik: kamu jadi lebih cepat di jenis soal yang dilatih. Riset belum
   menunjukkan bahwa latihan semacam ini menaikkan kecerdasan secara umum. Halaman Tentang di app
   menyebutkan ini apa adanya.
-- Pengujian ponsel otomatis memakai emulasi layar sentuh, belum perangkat sungguhan.
+- Pengujian ponsel otomatis memakai emulasi layar sentuh. Di perangkat sungguhan, app baru dicoba
+  manual di satu ponsel Android dengan Chrome; iPhone/Safari belum diuji.
 
 ### Cara dibuat
 
