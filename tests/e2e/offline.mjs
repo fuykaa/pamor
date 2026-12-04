@@ -1,5 +1,5 @@
 // Halaman Tentang, lalu PWA: bisa dipasang, dan tetap jalan (termasuk wajah Kenalan) saat server tidak bisa dihubungi.
-export default async function ({ problems, sleep, send, js, press, check, text, screen, shot, setServerDown }) {
+export default async function ({ problems, sleep, send, js, press, check, text, screen, shot, setServerDown, setSwChanged, waitFor }) {
   await send('Runtime.enable');
   await send('Page.enable');
   // Laptop: T membuka Tentang, beranda tetap muat satu layar.
@@ -71,6 +71,30 @@ export default async function ({ problems, sleep, send, js, press, check, text, 
   await sleep(100);
   check('kembali ke beranda', (await screen()) === 'home');
   setServerDown(false);
+
+  // Versi baru di server: beranda menawarkan memuat ulang, layar lain tidak.
+  check('belum ada tawaran versi baru', !(await js(`!!document.querySelector('[data-action=update]')`)));
+  setSwChanged(true);
+  await js(`navigator.serviceWorker.getRegistration().then((r) => r.update())`);
+  await waitFor(`!!document.querySelector('[data-action=update]')`, 'tawaran versi baru di beranda', 10000);
+  check('beranda menawarkan versi baru', (await text('.notice.update')).includes('Versi baru Pamor tersedia'));
+  check('tawaran tidak membuat beranda melebar', await js(`document.documentElement.scrollWidth <= innerWidth`));
+  await shot('update-tawaran');
+  await js(`document.querySelector('[data-action=about]').click()`);
+  await sleep(100);
+  check('tawaran tidak muncul di luar beranda', !(await js(`!!document.querySelector('[data-action=update]')`)));
+  await js(`document.querySelector('[data-action=home]').click()`);
+  await sleep(100);
+  // Buat progres dulu (matikan operasi bagi), supaya terlihat tetap ada sesudah update.
+  await js(`document.querySelector('[data-section=math]').click()`);
+  await sleep(100);
+  await js(`document.querySelector('[data-op=div]').click()`);
+  const before = await js(`localStorage.getItem('latihan-otak:v1')`);
+  await js(`window.__versiLama = true`);
+  await js(`document.querySelector('[data-action=update]').click()`);
+  await waitFor(`!window.__versiLama && document.querySelector('#app')?.dataset.screen === 'home'`, 'muat ulang ke versi baru', 10000);
+  check('sesudah muat ulang: versi baru aktif, tawaran hilang', (await js(`navigator.serviceWorker.getRegistration().then((r) => !r.waiting && !!r.active && !!navigator.serviceWorker.controller)`)) && !(await js(`!!document.querySelector('[data-action=update]')`)));
+  check('progres tetap ada sesudah update', !!before && (await js(`localStorage.getItem('latihan-otak:v1')`)) === before && (await js(`document.querySelector('[data-op=div]').getAttribute('aria-pressed')`)) === 'false');
   // Galat jaringan dari pemeriksaan "server mati" di atas memang disengaja.
   const real = problems.filter((p) => !/Failed to fetch|ERR_|net::/.test(p ?? ''));
   check('tidak ada galat konsol', real.length === 0, real.join(' | '));

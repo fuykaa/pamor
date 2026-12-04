@@ -6,7 +6,12 @@ const FILES = __FILES__;
 self.addEventListener('install', (event) => {
   // Semua berkas, termasuk wajah, supaya Kenalan pun jalan tanpa internet.
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
-  // Tanpa skipWaiting: versi baru dipakai setelah app ditutup, bukan di tengah sesi latihan.
+  // Tanpa skipWaiting di sini: versi baru menunggu sampai pengguna memilih memuat ulang dari beranda,
+  // atau sampai app ditutup, supaya tidak berganti di tengah sesi latihan.
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'pasang-versi-baru') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

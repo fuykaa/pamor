@@ -2,6 +2,7 @@ import { Notice, TAB_KEYS, Tabs } from './common';
 import { ignorable, useKeys } from './keys';
 import { setSection, show, useAppState } from './state';
 import type { Screen } from './screens';
+import { applyUpdate, useUpdateReady } from './update';
 import { CustomScreen, MathHome, MathResult, PlayScreen, mathHomeKey } from '../sections/math/MathScreens';
 import { LogicGame } from '../sections/logic/LogicGame';
 import { SpatialGame } from '../sections/spatial/SpatialGame';
@@ -20,6 +21,20 @@ import { ProgressScreen } from '../sections/progress/ProgressScreen';
 import { AboutScreen } from '../sections/AboutScreen';
 import { KraepelinGame, KraepelinResult } from '../sections/kraepelin/KraepelinScreens';
 
+/** Hanya di beranda, jadi tidak pernah mengganggu sesi latihan. */
+function UpdateNotice() {
+  const ready = useUpdateReady();
+  if (!ready) return null;
+  return (
+    <p className="notice update" role="status">
+      Versi baru Pamor tersedia.
+      <button className="primary" data-action="update" onClick={applyUpdate}>
+        Muat ulang
+      </button>
+    </p>
+  );
+}
+
 function Home({ notice }: { notice?: string }) {
   const { section } = useAppState();
   useKeys((event) => {
@@ -33,6 +48,7 @@ function Home({ notice }: { notice?: string }) {
   return (
     <>
       <Tabs />
+      <UpdateNotice />
       {section === 'math' ? (
         <MathHome />
       ) : section === 'memory' ? (

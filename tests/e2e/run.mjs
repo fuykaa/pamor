@@ -49,12 +49,15 @@ const TYPES = {
 };
 // Uji offline mematikan server ini sementara: koneksi diputus seperti jaringan hilang.
 let down = false;
+// Uji update menyajikan service worker yang isinya berbeda, seperti sesudah deploy baru.
+let swChanged = false;
 const server = createServer((req, res) => {
   if (down) return req.socket.destroy();
   const path = resolve(dist, '.' + (req.url === '/' ? '/index.html' : decodeURIComponent(req.url.split('?')[0])));
   if (!path.startsWith(dist + sep) || !existsSync(path)) return res.writeHead(404).end();
   res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' });
-  res.end(readFileSync(path));
+  const body = readFileSync(path);
+  res.end(swChanged && path.endsWith(`${sep}sw.js`) ? `${body}\n// versi uji berikutnya\n` : body);
 });
 await new Promise((ok, fail) => {
   server.once('error', (e) =>
@@ -78,11 +81,12 @@ try {
       continue;
     }
     try {
-      await suite({ ...h, setServerDown: (value) => (down = value) });
+      await suite({ ...h, setServerDown: (value) => (down = value), setSwChanged: (value) => (swChanged = value) });
     } catch (error) {
       h.check(`berhenti karena galat: ${error.message}`, false);
     } finally {
       down = false;
+      swChanged = false;
       await h.close();
     }
     passed += h.result().passed;
