@@ -135,8 +135,26 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   await waitFor(`document.querySelector('#feedback').textContent === 'Tidak ada yang benar.'`, 'keduanya salah');
   check('keduanya salah: tidak ada poin', (await text('#score-me')) === '0' && (await text('#score-them')) === '2');
 
+  // Soal 4: tidak ada yang menjawab; batas waktu Math Mudah 15 detik habis, tidak ada poin.
+  await waitFor(`document.querySelector('#status').textContent === 'soal 4'`, 'soal 4', 4000);
+  // Warna merah app dibaca dari elemen pembanding, supaya format warna browser tidak jadi soal.
+  const timerColor = () => js(`getComputedStyle(document.querySelector('.battle-timer')).backgroundColor`);
+  const red = await js(`(() => { const d = document.createElement('div'); d.style.background = 'var(--error)'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()`);
+  const early = await timerColor();
+  check('bar waktu masih redup di awal soal', early !== red, early);
+  await sleep(12_000);
+  // Animasi menulis warna sebagai oklab, CSS menulisnya oklch: ubah ke oklab lalu bandingkan.
+  const lab = (c) => {
+    const [L, x, y] = c.match(/[\d.]+/g).map(Number);
+    return c.startsWith('oklch') ? [L, x * Math.cos((y * Math.PI) / 180), x * Math.sin((y * Math.PI) / 180)] : [L, x, y];
+  };
+  const late = await timerColor();
+  check('bar waktu memerah di 5 detik terakhir', lab(late).every((v, i) => Math.abs(v - lab(red)[i]) < 0.01), `${late} vs ${red}`);
+  await waitFor(`document.querySelector('#feedback').textContent === 'Tidak ada yang benar.'`, 'waktu habis', 6000);
+  check('waktu habis tanpa jawaban: tidak ada poin', (await text('#score-me')) === '0' && (await text('#score-them')) === '2');
+
   // Andi menang 7 poin beruntun.
-  for (let n = 4; n <= 10; n++) {
+  for (let n = 5; n <= 11; n++) {
     await waitFor(`document.querySelector('#status').textContent === 'soal ${n}'`, `soal ${n}`, 4000);
     await js(`document.querySelector('[data-choice="${await rightChoice(js)}"]').click()`);
   }

@@ -1550,3 +1550,21 @@ button[data-action='kraepelin-sound'][aria-pressed='true'] {
     opacity: 0.6;
   }
 }
+
+/* Bar waktu battle: redup selama masih longgar, merah di 5 detik terakhir. */
+.battle-timer {
+  width: min(100%, 20rem);
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--border);
+  transform-origin: left;
+  animation-name: column-time, timer-warn;
+  animation-timing-function: linear, ease-out;
+  animation-fill-mode: forwards, forwards;
+}
+
+@keyframes timer-warn {
+  to {
+    background: var(--error);
+  }
+}

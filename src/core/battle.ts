@@ -6,7 +6,8 @@ import { pick, seededRng, type Rng } from './rng';
 import { countPuzzle, type Heights } from './spatial';
 
 export const BATTLE_TARGET = 7;
-export const QUESTION_MS = 15_000;
+/** Bar waktu baru memerah di detik-detik terakhir, supaya perhatian tetap di soal. */
+export const WARN_MS = 5_000;
 /** Setelah jawaban benar pertama tiba, tunggu sebentar: yang reaksinya lebih cepat tapi sinyalnya lambat tetap menang. */
 export const GRACE_MS = 300;
 export const REVEAL_MS = 1_600;
@@ -29,6 +30,15 @@ export interface BattleSettings {
   mode: BattleMode;
   /** Math: 1 mudah, 2 sedang, 3 sulit. Hitung kubus: level 1 sampai 5. */
   level: number;
+}
+
+/**
+ * Batas waktu hanya jaring pengaman agar pertandingan tidak macet saat keduanya buntu; tekanan utamanya
+ * tetap siapa yang lebih dulu benar. Soal sulit butuh waktu berpikir lebih lama.
+ */
+export function questionMs({ mode, level }: BattleSettings): number {
+  if (mode === 'math') return [15_000, 25_000, 45_000][level - 1];
+  return level <= 2 ? 20_000 : level === 3 ? 30_000 : 45_000;
 }
 
 /* ---------- soal ---------- */

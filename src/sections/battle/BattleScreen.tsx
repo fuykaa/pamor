@@ -7,7 +7,7 @@ import {
   COUNTDOWN_MS,
   FORFEIT_MS,
   GRACE_MS,
-  QUESTION_MS,
+  WARN_MS,
   QUIET_MS,
   REVEAL_MS,
   addBattleRecord,
@@ -22,6 +22,7 @@ import {
   newSeed,
   nextQuestion,
   other,
+  questionMs,
   recordAnswer,
   roomCode,
   startCountdown,
@@ -328,7 +329,7 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
     if (phase === 'countdown') timer = window.setTimeout(() => publish(firstQuestion(stateRef.current!)), COUNTDOWN_MS);
     if (phase === 'question') {
       claims.current = [];
-      timer = window.setTimeout(decide, QUESTION_MS);
+      timer = window.setTimeout(decide, questionMs(stateRef.current.settings));
     }
     if (phase === 'reveal') timer = window.setTimeout(() => publish(nextQuestion(stateRef.current!)), REVEAL_MS);
     return () => window.clearTimeout(timer);
@@ -630,7 +631,16 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
   return (
     <>
       {board}
-      {state.phase === 'question' && <div key={state.index} className="column-timer" style={{ animationDuration: `${QUESTION_MS}ms` }} />}
+      {state.phase === 'question' && (
+        <div
+          key={state.index}
+          className="battle-timer"
+          style={{
+            animationDuration: `${questionMs(state.settings)}ms, 300ms`,
+            animationDelay: `0ms, ${questionMs(state.settings) - WARN_MS}ms`,
+          }}
+        />
+      )}
       {q?.mode === 'math' ? (
         <p id="battle-question" className="battle-math">
           {q.text}

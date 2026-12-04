@@ -168,7 +168,8 @@ tombol Battle disembunyikan dan app lain tetap jalan seperti biasa.
   Kenalan memakai 5 hitungan selingan sebelum menebak nama.
 - **Logic:** 5 soal per sesi. Naik setelah 3 benar beruntun, turun setelah 2 salah beruntun.
 - **Spasial:** 10 soal per sesi. Naik kalau 9 ke atas benar, turun kalau 6 ke bawah.
-- **Battle:** pertama ke 7 poin, 15 detik per soal. Jawaban benar dengan waktu reaksi tercepat dapat poin,
+- **Battle:** pertama ke 7 poin. Batas waktu per soal makin panjang untuk soal sulit (Math 15, 25, atau 45
+  detik; Hitung kubus 20 sampai 45 detik), dan bar waktunya baru memerah di 5 detik terakhir. Jawaban benar dengan waktu reaksi tercepat dapat poin,
   yang salah terkunci di soal itu. Lawan hilang 30 detik di tengah pertandingan berarti menang WO. Riwayat
   menang dan kalah tersimpan di perangkat masing-masing.
 - Sesi memori yang dibatalkan (Esc, Berhenti, atau tab ditinggal saat soal tampil) tidak dicatat. Soal

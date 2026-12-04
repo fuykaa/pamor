@@ -17,6 +17,7 @@ import {
   startCountdown,
   MAX_BATTLES,
   cleanName,
+  questionMs,
   type BattleSettings,
 } from '../src/core/battle';
 import { cubeCount } from '../src/core/spatial';
@@ -62,6 +63,11 @@ describe('soal battle', () => {
       if (q.mode !== 'count') throw new Error('mode');
       expect(Number(q.options[q.answer])).toBe(cubeCount(q.heights));
     }
+  });
+
+  it('batas waktu: makin sulit makin lama', () => {
+    expect([1, 2, 3].map((level) => questionMs({ mode: 'math', level }))).toEqual([15_000, 25_000, 45_000]);
+    expect([1, 2, 3, 4, 5].map((level) => questionMs({ mode: 'count', level }))).toEqual([20_000, 20_000, 30_000, 45_000, 45_000]);
   });
 
   it('kode ruang 4 angka', () => {
