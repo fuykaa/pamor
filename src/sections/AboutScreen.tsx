@@ -6,7 +6,7 @@ import { useTouch } from '../app/touch';
 const KEYS: [string, string][] = [
   ['M E L A', 'Pindah bagian: Math, Memori, Logic, Spasial'],
   ['1 sampai 5', 'Pilih latihan (di Math: nyalakan atau matikan operasi)'],
-  ['H R D C', 'Math: Daily, Rush, Weakness drill, Custom'],
+  ['H R D C K', 'Math: Daily, Rush, Weakness drill, Custom, Kraepelin'],
   ['P S', 'Progress, Statistik dan cadangan data'],
   ['Enter', 'Jawab, lanjut, atau main lagi'],
   ['Esc', 'Berhenti atau kembali ke beranda'],

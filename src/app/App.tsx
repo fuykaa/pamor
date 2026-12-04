@@ -18,6 +18,7 @@ import { MemoryResultScreen } from '../sections/memory/MemoryResult';
 import { StatsScreen } from '../sections/stats/StatsScreen';
 import { ProgressScreen } from '../sections/progress/ProgressScreen';
 import { AboutScreen } from '../sections/AboutScreen';
+import { KraepelinGame, KraepelinResult } from '../sections/kraepelin/KraepelinScreens';
 
 function Home({ notice }: { notice?: string }) {
   const { section } = useAppState();
@@ -74,12 +75,16 @@ function Current({ screen }: { screen: Screen }) {
       return <LogicResultScreen result={screen.result} shownAt={screen.shownAt} />;
     case 'spatial-result':
       return <SpatialResultScreen result={screen.result} shownAt={screen.shownAt} />;
+    case 'kraepelin':
+      return <KraepelinGame key={screen.id} />;
+    case 'kraepelin-result':
+      return <KraepelinResult session={screen.session} shownAt={screen.shownAt} />;
   }
 }
 
 export function App() {
   const { screen, storageError } = useAppState();
-  const game = ['memory', 'logic', 'spatial'].includes(screen.name) ? screen.name : undefined;
+  const game = ['memory', 'logic', 'spatial', 'kraepelin'].includes(screen.name) ? screen.name : undefined;
   return (
     <main id="app" data-screen={game ? 'play' : screen.name} data-game={game}>
       <p id="storage-error" className="notice error" role="alert" hidden={!storageError}>

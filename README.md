@@ -16,7 +16,7 @@ tanpa internet. Semua data tersimpan di perangkat: tanpa akun, tanpa server, tan
 
 | Bagian | Latihan |
 |---|---|
-| Math | Daily, Rush 60 detik, Weakness drill, Custom; 4 operasi masing-masing 5 level |
+| Math | Daily, Rush 60 detik, Weakness drill, Custom, Kraepelin (tes koran psikotes); 4 operasi masing-masing 5 level |
 | Memori | Digit span maju dan mundur, N-back, recall kata, Kenalan (hafal wajah dan nama) |
 | Logic | Ksatria vs pembohong, puzzle urutan antrean |
 | Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas, hitung kubus dari tampak atas, depan, dan kanan |
@@ -134,6 +134,11 @@ Netlify, Cloudflare Pages), termasuk di subfolder. Service worker hanya aktif di
 - **Daily:** 30 soal (20 campuran, 10 dari kelemahan). Hanya percobaan pertama tiap hari yang dicatat.
   Streak boleh bolong satu hari.
 - **Custom:** tidak mengubah level atau rekor. Soal di atas levelmu tidak masuk daftar kelemahan.
+- **Kraepelin:** 10, 25, atau 50 lajur, pindah lajur tiap 15 detik dengan getar dan bunyi (bisa dimatikan).
+  Jawaban salah tidak ditandai sampai tes selesai, seperti tes aslinya. Hasilnya kecepatan, ketelitian,
+  keajegan (selisih lajur terbanyak dan tersedikit), dan ketahanan (kemiringan garis jumlah jawaban per
+  lajur). Ini versi latihan: norma penilaian psikolog tidak ditiru. Uji browsernya mempercepat jam browser
+  30 kali supaya 10 lajur selesai dalam beberapa detik.
 - **Digit span:** mulai 3 angka, selesai setelah dua kali gagal di panjang yang sama.
 - **N-back:** 20 huruf dinilai, 6 di antaranya target. Akurasi dihitung sebagai rata-rata ketepatan pada
   target dan bukan target, jadi diam saja atau menekan terus sama-sama dapat 50%. N naik hanya kalau

@@ -2,6 +2,7 @@ import type { AppData } from '../core/store';
 import type { Play } from '../sections/math/play';
 import type { LogicKind } from '../core/logic';
 import type { SpatialKind } from '../core/spatial';
+import type { KraepelinSession } from '../core/kraepelin';
 import type { LogicResult } from '../sections/logic/LogicGame';
 import type { MemoryKind } from '../core/memory';
 import type { MemoryResult } from '../sections/memory/session';
@@ -22,7 +23,9 @@ export type Screen =
   | { name: 'spatial'; id: number; kind: SpatialKind }
   | { name: 'memory-result'; result: MemoryResult; shownAt: number }
   | { name: 'logic-result'; result: LogicResult; shownAt: number }
-  | { name: 'spatial-result'; result: SpatialResult; shownAt: number };
+  | { name: 'spatial-result'; result: SpatialResult; shownAt: number }
+  | { name: 'kraepelin'; id: number }
+  | { name: 'kraepelin-result'; session: KraepelinSession; shownAt: number };
 
 let games = 0;
 export const nextGameId = () => ++games;

@@ -14,6 +14,7 @@ import {
   type SpatialKind,
 } from './spatial';
 import { MEMORY_KINDS, emptyMemory, type MemoryData, type MemoryKind } from './memory';
+import { KRAEPELIN_PRESETS, emptyKraepelin, type KraepelinData } from './kraepelin';
 import { MAX_LEVEL, OPS, isSkill, type Op, type Question } from './generator';
 import { MODES, adapt, targetMs, type Adapt, type Attempt, type Mode } from './progress';
 
@@ -50,6 +51,7 @@ export interface AppData {
   memory: MemoryData;
   logic: LogicData;
   spatial: SpatialData;
+  kraepelin: KraepelinData;
 }
 
 export function emptyData(): AppData {
@@ -65,6 +67,7 @@ export function emptyData(): AppData {
     memory: emptyMemory(),
     logic: emptyLogic(),
     spatial: emptySpatial(),
+    kraepelin: emptyKraepelin(),
   };
 }
 
@@ -213,6 +216,24 @@ const isSpatial = (v: unknown): v is SpatialData => {
   );
 };
 
+const isPreset = (v: unknown) => KRAEPELIN_PRESETS.some((p) => p.id === v);
+const isCounts = (v: unknown) => Array.isArray(v) && v.every(isCount);
+
+const isKraepelin = (v: unknown): v is KraepelinData =>
+  isObject(v) &&
+  isPreset(v.preset) &&
+  typeof v.sound === 'boolean' &&
+  Array.isArray(v.sessions) &&
+  v.sessions.every(
+    (s) =>
+      isObject(s) &&
+      isCount(s.t) &&
+      isPreset(s.preset) &&
+      isCounts(s.counts) &&
+      isCounts(s.errors) &&
+      (s.counts as number[]).length === (s.errors as number[]).length,
+  );
+
 /** Baca dan periksa data. Melempar Error kalau bentuknya tidak dikenali. */
 export function parseData(json: string): AppData {
   const v: unknown = JSON.parse(json);
@@ -224,6 +245,7 @@ export function parseData(json: string): AppData {
     v.spatial ??= emptySpatial();
     if (isObject(v.spatial) && isObject(v.spatial.levels)) v.spatial.levels.count ??= 1;
     v.memory ??= emptyMemory();
+    v.kraepelin ??= emptyKraepelin();
     if (isObject(v.memory)) {
       v.memory.names ??= emptyMemory().names;
       v.memory.seen ??= [];
@@ -246,7 +268,8 @@ export function parseData(json: string): AppData {
     !(v.custom === null || isCustom(v.custom)) ||
     !isMemory(v.memory) ||
     !isLogic(v.logic) ||
-    !isSpatial(v.spatial)
+    !isSpatial(v.spatial) ||
+    !isKraepelin(v.kraepelin)
   ) {
     throw new Error('Bentuk data tidak dikenali');
   }

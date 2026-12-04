@@ -90,6 +90,8 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   await press('p');
   check('progress punya 8 grafik', (await js(`document.querySelectorAll('svg').length`)) === 8);
   check('tidak ada NaN di grafik', !(await js(`document.querySelector('#app').innerHTML.includes('NaN')`)));
+  // Bagian Kraepelin di atasnya bisa mendorong grafik ke bawah layar: gulir dulu seperti pengguna.
+  await js(`document.querySelectorAll('svg')[0].scrollIntoView({ block: 'center' })`);
   const at = await js(`(() => { const r = document.querySelectorAll('svg')[0].querySelectorAll('.point rect')[2].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at[0], y: at[1] });
   check('hover menampilkan keterangan', (await js(`getComputedStyle(document.querySelectorAll('svg')[0].querySelectorAll('.tip')[2]).opacity`)) === '1');

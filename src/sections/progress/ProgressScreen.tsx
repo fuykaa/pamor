@@ -1,4 +1,5 @@
 // Grafik dan tabel Progress untuk keempat bagian.
+import { kraepelinTrend, type KraepelinSession } from '../../core/kraepelin';
 import { useState, type ReactNode } from 'react';
 import { DAILY_LENGTH, dayKey, streak, trend, type Daily, type DayPoint } from '../../core/daily';
 import { OPS, OP_NAME } from '../../core/generator';
@@ -206,7 +207,46 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 
 const LEVEL_NOTE = <p className="muted">Garis putus menandai level berubah.</p>;
 
-function MathProgress({ attempts, dailies }: { attempts: Attempt[]; dailies: Daily[] }) {
+function KraepelinProgress({ sessions }: { sessions: KraepelinSession[] }) {
+  const days = kraepelinTrend(sessions);
+  if (days.length === 0) {
+    return (
+      <section>
+        <h2>Kraepelin</h2>
+        <p className="muted">Belum ada sesi Kraepelin.</p>
+      </section>
+    );
+  }
+  const fastest = Math.max(...days.map((d) => d.speed));
+  const lowest = Math.min(...days.map((d) => d.accuracy)) * 100;
+  const tip = (d: (typeof days)[number]) => `${d.sessions} sesi`;
+  return (
+    <section>
+      <h2>Kraepelin</h2>
+      <div className="charts">
+        <Chart
+          points={days.map((d) => ({ date: d.date, value: d.speed, level: null, tip: `${num(d.speed)} per lajur, ${tip(d)}` }))}
+          title="Kecepatan (jawaban per lajur)"
+          label="Kecepatan Kraepelin per hari"
+          axis={{ min: 0, max: Math.max(5, Math.ceil(fastest / 5) * 5), tick: num }}
+        />
+        <Chart
+          points={days.map((d) => ({
+            date: d.date,
+            value: d.accuracy * 100,
+            level: null,
+            tip: `${Math.round(d.accuracy * 100)}% benar, ${tip(d)}`,
+          }))}
+          title="Ketelitian"
+          label="Ketelitian Kraepelin per hari"
+          axis={{ min: Math.max(0, Math.min(50, Math.floor(lowest / 25) * 25)), max: 100, tick: (v) => `${num(Math.round(v))}%` }}
+        />
+      </div>
+    </section>
+  );
+}
+
+function MathProgress({ attempts, dailies, kraepelin }: { attempts: Attempt[]; dailies: Daily[]; kraepelin: KraepelinSession[] }) {
   const recent = dailies.slice(-7).reverse();
   const series = OPS.map((op) => ({ op, points: trend(attempts, op) }));
   const rows = series
@@ -233,7 +273,8 @@ function MathProgress({ attempts, dailies }: { attempts: Attempt[]; dailies: Dai
           <p className="muted">Belum ada Daily. Mulai dari Daily di beranda.</p>
         )}
       </section>
-      <p className="muted">Grafik dihitung dari Rush dan Daily. Garis putus menandai level berubah.</p>
+      <KraepelinProgress sessions={kraepelin} />
+      <p className="muted">Grafik operasi dihitung dari Rush dan Daily. Garis putus menandai level berubah.</p>
       {series.map(({ op, points }) => (
         <PairCharts key={op} name={OP_NAME[op]} points={points} />
       ))}
@@ -365,7 +406,7 @@ export function ProgressScreen() {
       ) : section === 'logic' ? (
         <LogicProgress attempts={data.logic.attempts} />
       ) : (
-        <MathProgress attempts={data.attempts} dailies={data.dailies} />
+        <MathProgress attempts={data.attempts} dailies={data.dailies} kraepelin={data.kraepelin.sessions} />
       )}
       <div className="actions">
         <button data-action="home" onClick={goHome}>

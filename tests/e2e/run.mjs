@@ -10,7 +10,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBrowser } from './harness.mjs';
 
-const SUITES = ['tahap1', 'mode-math', 'beranda', 'memori', 'kenalan', 'logic', 'spasial', 'ponsel', 'ponsel-memori', 'ponsel-soal', 'offline'];
+const SUITES = ['tahap1', 'mode-math', 'beranda', 'kraepelin', 'memori', 'kenalan', 'logic', 'spasial', 'ponsel', 'ponsel-memori', 'ponsel-soal', 'offline'];
 
 const args = process.argv.slice(2);
 const keep = args.includes('--simpan');

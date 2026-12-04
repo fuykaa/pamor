@@ -28,11 +28,13 @@ interface ModeProps {
   primary?: boolean;
   /** Gambar kecil di sisi kanan kartu. */
   art?: ReactNode;
+  /** Selebar satu baris penuh di kisi kartu. */
+  wide?: boolean;
   onClick: () => void;
 }
 
-export function ModeButton({ hotkey, title, about, action, kind, primary, art, onClick }: ModeProps) {
-  const classes = ['mode', primary && 'primary', art && 'with-art'].filter(Boolean).join(' ');
+export function ModeButton({ hotkey, title, about, action, kind, primary, art, wide, onClick }: ModeProps) {
+  const classes = ['mode', primary && 'primary', art && 'with-art', wide && 'span-row'].filter(Boolean).join(' ');
   return (
     <button className={classes} data-action={action} data-kind={kind} onClick={onClick}>
       <Kbd>{hotkey}</Kbd>

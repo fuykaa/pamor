@@ -198,7 +198,7 @@ td.current {
 }
 
 main[data-screen='home'] {
-  padding-block: 2rem;
+  padding-block: 1.5rem;
   gap: 1.25rem;
 }
 
@@ -1102,5 +1102,180 @@ button:disabled {
 
   .mode .art {
     grid-column: 2;
+  }
+}
+
+/* ---------- Kraepelin ---------- */
+
+.kraepelin-ready .presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  width: min(100%, 36rem);
+}
+
+.presets button {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.presets button[aria-pressed='true'],
+button[data-action='kraepelin-sound'][aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.presets span {
+  font-size: 0.8125rem;
+}
+
+.kraepelin-stage {
+  gap: 1rem;
+}
+
+/* Bar waktu lajur: menyusut dalam 15 detik, diulang tiap lajur karena key-nya berganti. */
+.column-timer {
+  width: min(100%, 20rem);
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: column-time linear forwards;
+}
+
+@keyframes column-time {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Kilatan saat pindah lajur. */
+.strip {
+  display: grid;
+  grid-template-columns: 2.5rem 2.5rem;
+  justify-items: center;
+  font: 500 1.75rem/1 var(--mono);
+  animation: column-flash 0.35s ease-out;
+}
+
+@keyframes column-flash {
+  from {
+    background: oklch(0.8 0.13 80 / 0.25);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.strip .digit {
+  grid-column: 1;
+  height: 1.75rem;
+  color: var(--muted);
+}
+
+.strip .digit.active {
+  color: var(--fg);
+}
+
+.strip .slot {
+  grid-column: 2;
+  height: 1.25rem;
+  margin-block: -0.5rem;
+  font-size: 1.25rem;
+  color: var(--accent);
+}
+
+.strip .slot.active {
+  width: 2rem;
+  border-bottom: 2px solid var(--accent);
+  color: transparent;
+}
+
+.keypad.digits button:last-child {
+  grid-column: 1 / -1;
+}
+
+.keypad.digits button {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tanda tekan singkat pengganti sorotan biru bawaan Chrome. */
+.keypad.digits button:active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.tiles > div {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tiles dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.tiles dd {
+  font: 500 1.5rem/1.1 var(--mono);
+}
+
+.tiles span {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.curve .miss {
+  fill: var(--error);
+}
+
+@media (max-width: 40rem) {
+  .kraepelin-ready .presets,
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kraepelin-ready .presets button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    animation: none;
+  }
+}
+
+/* Kraepelin di beranda Math: satu kartu selebar dua kolom. */
+.modes .mode.span-row {
+  grid-column: 1 / -1;
+}
+
+/* Hasil Kraepelin di layar lebar: empat ukuran 2 x 2 di kiri, kurva di kanan, supaya muat tanpa gulir. */
+@media (min-width: 60rem) {
+  .kraepelin-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .kraepelin-summary .tiles {
+    grid-template-columns: 1fr 1fr;
   }
 }

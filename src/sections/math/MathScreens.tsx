@@ -6,6 +6,8 @@ import { Kbd, ModeButton, Notice, ResultLayout, goHome, seconds } from '../../ap
 import { ignorable, useKeys } from '../../app/keys';
 import { Keypad, PlayHint, applyKeypad, useTouch, type KeypadKey } from '../../app/touch';
 import { getData, show, useAppState } from '../../app/state';
+import { summarize, type KraepelinSession } from '../../core/kraepelin';
+import { startKraepelin } from '../kraepelin/KraepelinScreens';
 import {
   DRILL_LENGTH,
   FORMAT_INFO,
@@ -89,34 +91,49 @@ export function MathHome() {
         <ModeButton
           hotkey="D"
           title="Weakness drill"
-          about={`${DRILL_LENGTH} soal, tanpa timer, dari yang sering salah atau lambat`}
+          about={`${DRILL_LENGTH} soal tanpa timer dari kelemahanmu`}
           action="drill"
           onClick={() => start('drill')}
         />
         <ModeButton
           hotkey="C"
           title="Custom"
-          about="Pilih sendiri operasi, level, dan lama latihan"
+          about="Pilih operasi, level, dan lama latihan"
           action="custom"
           onClick={() => show({ name: 'custom' })}
         />
         <ModeButton
+          hotkey="K"
+          wide
+          title="Kraepelin"
+          about={kraepelinText(data.kraepelin.sessions)}
+          action="kraepelin"
+          onClick={startKraepelin}
+        />
+        <ModeButton
           hotkey="P"
           title="Progress"
-          about="Grafik dari hari ke hari dan streak"
+          about="Grafik harian dan streak"
           action="progress"
           onClick={() => show({ name: 'progress' })}
         />
         <ModeButton
           hotkey="S"
           title="Statistik"
-          about="Akurasi, waktu, dan cadangan data"
+          about="Akurasi, waktu, cadangan data"
           action="stats"
           onClick={() => show({ name: 'stats' })}
         />
       </nav>
     </>
   );
+}
+
+function kraepelinText(sessions: KraepelinSession[]) {
+  const last = sessions.at(-1);
+  if (!last) return 'Tes koran psikotes: jumlahkan angka bersebelahan, pindah lajur tiap 15 detik';
+  const s = summarize(last);
+  return `Tes koran psikotes. Terakhir: ${s.speed.toLocaleString('id-ID', { maximumFractionDigits: 1 })} per lajur, ${Math.round(s.accuracy * 100)}% benar`;
 }
 
 /** Tombol beranda Math; true kalau tombolnya dipakai. */
@@ -129,6 +146,10 @@ export function mathHomeKey(event: KeyboardEvent, pressed: string): boolean {
     event.preventDefault();
     start(mode);
   } else if (pressed === 'c') show({ name: 'custom' });
+  else if (pressed === 'k') {
+    event.preventDefault();
+    startKraepelin();
+  }
   else if (pressed === 'p') show({ name: 'progress' });
   else if (pressed === 's') show({ name: 'stats' });
   else return false;
