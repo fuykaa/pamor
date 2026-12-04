@@ -103,6 +103,25 @@ export async function openBrowser(here, shots) {
   const text = (sel) =>
     js(`document.querySelector('${sel}')?.textContent.replace(/\\s+/g,' ').trim() ?? null`);
   const screen = () => js(`document.querySelector('#app').dataset.screen`);
+  /** Tunggu sampai ekspresi bernilai benar; galat kalau lewat batas waktu. */
+  async function waitFor(expression, label, ms = 5000) {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      if (await js(`(() => { try { return !!(${expression}); } catch { return false; } })()`)) return;
+      await sleep(25);
+    }
+    throw new Error(`menunggu terlalu lama: ${label}`);
+  }
+  /**
+   * Muat ulang lalu tunggu app di halaman baru terpasang dan pendengar tombolnya aktif.
+   * Penanda di window membedakan halaman baru dari halaman lama yang belum hilang.
+   */
+  async function reload() {
+    await js(`window.__sebelumMuatUlang = true`);
+    await send('Page.reload');
+    await waitFor(`!window.__sebelumMuatUlang && document.querySelector('#app')?.dataset.screen`, 'app terpasang setelah muat ulang');
+    await js(`new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))`);
+  }
   const stored = () => js(`JSON.parse(localStorage.getItem('latihan-otak:v1'))`);
   /** Jawab soal math yang tampil, benar atau sengaja salah. */
   async function answer(correct = true) {
@@ -127,6 +146,8 @@ export async function openBrowser(here, shots) {
     check,
     text,
     screen,
+    waitFor,
+    reload,
     stored,
     answer,
     result: () => ({ passed, failed }),

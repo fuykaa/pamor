@@ -1,4 +1,4 @@
-export default async function ({ problems, sleep, send, js, press, shot, check, text, screen, stored }) {
+export default async function ({ reload, waitFor, problems, sleep, send, js, press, shot, check, text, screen, stored }) {
   // Rotasi 2D: bandingkan posisi kotak di layar, tanpa membaca transformnya.
   async function same2d() {
     const [a, b] = await js(`[...document.querySelectorAll('.pair svg')].map((svg) => [...svg.querySelectorAll('rect')].map((r) => { const q = r.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }))`);
@@ -54,10 +54,10 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   const spatial = async () => (await stored())?.spatial ?? { attempts: [], levels: {} };
   const setLevel = async (kind, level, key) => {
     await js(`(() => { const raw = localStorage.getItem('latihan-otak:v1'); if (!raw) return; const d = JSON.parse(raw); d.spatial.levels.${kind} = ${level}; localStorage.setItem('latihan-otak:v1', JSON.stringify(d)); })()`);
-    await send('Page.reload');
-    await sleep(350);
+    await reload();
     await press('a');
     await press(key);
+    await waitFor(`document.querySelector('#app').dataset.screen === 'play'`, `soal ${kind} level ${level} tampil`);
   };
   const arrow = async (key, code) => {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code });

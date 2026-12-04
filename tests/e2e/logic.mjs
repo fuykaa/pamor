@@ -1,4 +1,4 @@
-export default async function ({ problems, sleep, send, js, press, shot, check, text, screen, stored, answer }) {
+export default async function ({ problems, sleep, send, js, press, reload, waitFor, shot, check, text, screen, stored, answer }) {
   // Pemecah soal mandiri yang hanya membaca teks di layar.
   const WHO = ['Andi', 'Budi', 'Citra', 'Dedi', 'Eka', 'Fajar'];
   const NUM = { satu: 1, dua: 2, tiga: 3, empat: 4 };
@@ -110,10 +110,10 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
     for (const [key, solve, kind] of [['1', knights, 'knights'], ['2', order, 'order']]) {
       for (let round = 0; round < 4; round++) {
         await js(`(() => { const d = JSON.parse(localStorage.getItem('latihan-otak:v1')); d.logic.levels.${kind} = { level: ${level}, right: 0, wrong: 0 }; localStorage.setItem('latihan-otak:v1', JSON.stringify(d)); })()`);
-        await send('Page.reload');
-        await sleep(350);
+        await reload();
         await press('l');
         await press(key);
+        await waitFor(`document.querySelector('#app').dataset.screen === 'play'`, `soal ${kind} level ${level} tampil`);
         if (level === 5 && round === 0) {
           await shot(`G-${kind}-5`);
           fits.push(await js(`document.documentElement.scrollHeight`));
