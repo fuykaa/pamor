@@ -25,7 +25,8 @@ export type Screen =
   | { name: 'logic-result'; result: LogicResult; shownAt: number }
   | { name: 'spatial-result'; result: SpatialResult; shownAt: number }
   | { name: 'kraepelin'; id: number }
-  | { name: 'kraepelin-result'; session: KraepelinSession; shownAt: number };
+  | { name: 'kraepelin-result'; session: KraepelinSession; shownAt: number }
+  | { name: 'battle'; id: number; code?: string };
 
 let games = 0;
 export const nextGameId = () => ++games;

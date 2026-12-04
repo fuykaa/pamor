@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const APP_URL = 'http://localhost:5198/';
-const DEBUG_PORT = 9333;
+export const DEBUG_PORT = 9333;
 
 const BROWSERS = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -45,6 +45,10 @@ export async function openBrowser(here, shots) {
     `--user-data-dir=${profile}`,
     '--window-size=1366,800',
     '--no-first-run',
+    // Uji battle memakai dua tab sekaligus: timer tab yang tidak aktif jangan diperlambat.
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
     'about:blank',
   ]);
 

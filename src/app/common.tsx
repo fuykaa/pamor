@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { RESULT_GUARD_MS, ignorable, useKeys } from './keys';
 import { setSection, show, useAppState } from './state';
 import type { Section } from './screens';
+import { battleConfigured } from '../sections/battle/transport';
 
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
@@ -66,6 +67,11 @@ export function Tabs() {
         <button className="about-link" data-action="about" title="Tentang (T)" onClick={() => show({ name: 'about' })}>
           ?<span className="visually-hidden"> Tentang app</span>
         </button>
+        {battleConfigured() && (
+          <button className="battle-link" data-action="battle" title="Battle dengan teman (B)" onClick={() => show({ name: 'battle', id: Date.now() })}>
+            Battle
+          </button>
+        )}
       </div>
       <nav className="tabs" aria-label="Bagian">
         {TABS.map((tab) => (

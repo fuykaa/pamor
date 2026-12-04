@@ -10,6 +10,7 @@ const KEYS: [string, string][] = [
   ['P S', 'Progress, Statistik dan cadangan data'],
   ['Enter', 'Jawab, lanjut, atau main lagi'],
   ['Esc', 'Berhenti atau kembali ke beranda'],
+  ['B', 'Battle dengan teman'],
   ['T', 'Halaman ini'],
 ];
 
@@ -62,7 +63,8 @@ export function AboutScreen() {
           <h2>Data kamu</h2>
           <p>
             Semua progres tersimpan di perangkat ini saja. Tidak ada akun, iklan, atau pelacakan. Menghapus data browser
-            ikut menghapus progres, jadi sesekali ekspor cadangan di halaman Statistik.
+            ikut menghapus progres, jadi sesekali ekspor cadangan di halaman Statistik. Hanya Battle yang memakai internet,
+            lewat Supabase: nama panggilan dan jawabanmu diteruskan ke lawan, dan tidak ada yang disimpan di server.
           </p>
           <button data-action="stats" onClick={() => show({ name: 'stats' })}>
             Buka Statistik dan cadangan

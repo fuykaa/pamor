@@ -5,7 +5,8 @@
 Latihan singkat untuk mental math, memori, penalaran logis, dan spasial, yaitu jenis kemampuan yang
 sering muncul di psikotes dan tes potensi. Soal dibuat otomatis dan levelnya menyesuaikan kemampuan. Bisa
 dimainkan dengan keyboard di laptop atau layar sentuh di ponsel, dipasang sebagai app (PWA), dan jalan
-tanpa internet. Semua data tersimpan di perangkat: tanpa akun, tanpa server, tanpa iklan.
+tanpa internet. Semua data tersimpan di perangkat: tanpa akun dan tanpa iklan. Hanya Battle (dua pemain)
+yang memakai internet, dan server tidak menyimpan apa pun.
 
 <p>
   <img src="docs/laptop-beranda.png" alt="Beranda Spasial di laptop: tiap mode menampilkan soal aslinya dalam ukuran mini" width="62%" />
@@ -20,6 +21,7 @@ tanpa internet. Semua data tersimpan di perangkat: tanpa akun, tanpa server, tan
 | Memori | Digit span maju dan mundur, N-back, recall kata, Kenalan (hafal wajah dan nama) |
 | Logic | Ksatria vs pembohong, puzzle urutan antrean |
 | Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas, hitung kubus dari tampak atas, depan, dan kanan |
+| Battle | Dua pemain lewat kode ruang: Math atau Hitung kubus, rebutan jawaban benar, pertama ke 7 poin |
 
 Ada juga grafik Progress per hari, statistik per skill, dan ekspor/impor cadangan data.
 
@@ -69,15 +71,24 @@ dan nama yang diketuk berurutan untuk puzzle antrean.
   <img src="docs/ponsel-lipat-kertas.png" alt="Lipat kertas level 5 di ponsel: tiga lipatan, empat pilihan" width="30%" />
 </p>
 
+**Battle tanpa server sendiri.** Supabase Realtime (Broadcast) hanya meneruskan pesan di dalam satu ruang;
+tidak ada tabel dan tidak ada yang disimpan. HP pembuat ruang menjadi wasit dan memegang jalannya
+pertandingan. Soal tidak dikirim: kedua HP membuatnya sendiri dari benih acak yang sama. Supaya sinyal
+lambat tidak otomatis kalah, wasit tidak memakai urutan pesan tiba, tapi waktu reaksi yang diukur di HP
+masing-masing (dari soal tampil sampai dijawab), dengan jeda 0,3 detik untuk menunggu jawaban yang lebih
+lambat sampai. Batasannya: waktu reaksi dilaporkan HP pemain, jadi bisa dipalsukan; untuk main antar
+teman itu diterima. Uji browsernya memakai dua tab yang tersambung lewat BroadcastChannel, tanpa internet.
+
 **Offline tanpa dependensi tambahan.** Service worker-nya ditulis sendiri (sekitar 40 baris, lihat
 `src/sw.js` dan plugin di `vite.config.ts`). Semua berkas hasil build, termasuk 479 wajah untuk latihan
 Kenalan, disimpan saat app pertama dibuka. Nama cache diturunkan dari isi build, jadi versi baru terpasang
-sendiri. Versi baru tidak diaktifkan di tengah sesi, melainkan saat app dibuka berikutnya.
+sendiri. Versi baru tidak diaktifkan di tengah sesi: begitu siap, beranda menawarkan "Muat ulang", dan
+app memeriksa versi baru setiap kali dibuka lagi dari latar belakang.
 
 ### Pengujian
 
-- **128 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
-- **264 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
+- **159 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
+- **362 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
   Chrome DevTools Protocol tanpa library uji), dibagi ke 10 skenario untuk laptop, ponsel, dan offline.
 - Uji browser **memecahkan soal dari apa yang tampil di layar**, tidak membaca kunci dari kode. Pemecah
   logic membaca kalimat soal, pemeriksa rotasi mengukur posisi kotak di layar, dan pemeriksa lipat kertas
@@ -126,6 +137,14 @@ Isi `dist/` adalah situs statis biasa dan bisa ditaruh di hosting statis mana pu
 Netlify, Cloudflare Pages), termasuk di subfolder. Service worker hanya aktif di hasil build, tidak saat
 `npm start`.
 
+Battle butuh proyek Supabase (paket gratis cukup) dengan Realtime menyala. Isi `.env.local`:
+
+    VITE_SUPABASE_URL=https://xxxx.supabase.co
+    VITE_SUPABASE_KEY=<publishable key>
+
+Di GitHub Actions, isi keduanya sebagai *repository variables* dengan nama yang sama. Tanpa keduanya,
+tombol Battle disembunyikan dan app lain tetap jalan seperti biasa.
+
 ## Aturan main
 
 - **Math:** level 1-5 per operasi, dinilai tiap 10 jawaban. Naik kalau minimal 9 benar dan cukup cepat,
@@ -149,6 +168,9 @@ Netlify, Cloudflare Pages), termasuk di subfolder. Service worker hanya aktif di
   Kenalan memakai 5 hitungan selingan sebelum menebak nama.
 - **Logic:** 5 soal per sesi. Naik setelah 3 benar beruntun, turun setelah 2 salah beruntun.
 - **Spasial:** 10 soal per sesi. Naik kalau 9 ke atas benar, turun kalau 6 ke bawah.
+- **Battle:** pertama ke 7 poin, 15 detik per soal. Jawaban benar dengan waktu reaksi tercepat dapat poin,
+  yang salah terkunci di soal itu. Lawan hilang 30 detik di tengah pertandingan berarti menang WO. Riwayat
+  menang dan kalah tersimpan di perangkat masing-masing.
 - Sesi memori yang dibatalkan (Esc, Berhenti, atau tab ditinggal saat soal tampil) tidak dicatat. Soal
   logic dan spasial dicatat begitu dijawab.
 

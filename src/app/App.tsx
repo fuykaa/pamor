@@ -20,6 +20,8 @@ import { StatsScreen } from '../sections/stats/StatsScreen';
 import { ProgressScreen } from '../sections/progress/ProgressScreen';
 import { AboutScreen } from '../sections/AboutScreen';
 import { KraepelinGame, KraepelinResult } from '../sections/kraepelin/KraepelinScreens';
+import { BattleScreen, startBattle } from '../sections/battle/BattleScreen';
+import { battleConfigured } from '../sections/battle/transport';
 
 /** Hanya di beranda, jadi tidak pernah mengganggu sesi latihan. */
 function UpdateNotice() {
@@ -42,6 +44,7 @@ function Home({ notice }: { notice?: string }) {
     const pressed = event.key.toLowerCase();
     if (TAB_KEYS[pressed]) setSection(TAB_KEYS[pressed]);
     else if (pressed === 't') show({ name: 'about' });
+    else if (pressed === 'b' && battleConfigured()) startBattle();
     else if (section === 'math') mathHomeKey(event, pressed);
     else otherHomeKey(section, event, pressed);
   });
@@ -95,6 +98,8 @@ function Current({ screen }: { screen: Screen }) {
       return <KraepelinGame key={screen.id} />;
     case 'kraepelin-result':
       return <KraepelinResult session={screen.session} shownAt={screen.shownAt} />;
+    case 'battle':
+      return <BattleScreen key={screen.id} code={screen.code} />;
   }
 }
 

@@ -15,6 +15,7 @@ import {
 } from './spatial';
 import { MEMORY_KINDS, emptyMemory, type MemoryData, type MemoryKind } from './memory';
 import { KRAEPELIN_PRESETS, emptyKraepelin, type KraepelinData } from './kraepelin';
+import { BATTLE_MODES, NAME_MAX, emptyBattle, type BattleData } from './battle';
 import { MAX_LEVEL, OPS, isSkill, type Op, type Question } from './generator';
 import { MODES, adapt, targetMs, type Adapt, type Attempt, type Mode } from './progress';
 
@@ -52,6 +53,7 @@ export interface AppData {
   logic: LogicData;
   spatial: SpatialData;
   kraepelin: KraepelinData;
+  battle: BattleData;
 }
 
 export function emptyData(): AppData {
@@ -68,6 +70,7 @@ export function emptyData(): AppData {
     logic: emptyLogic(),
     spatial: emptySpatial(),
     kraepelin: emptyKraepelin(),
+    battle: emptyBattle(),
   };
 }
 
@@ -234,6 +237,22 @@ const isKraepelin = (v: unknown): v is KraepelinData =>
       (s.counts as number[]).length === (s.errors as number[]).length,
   );
 
+const isBattle = (v: unknown): v is BattleData =>
+  isObject(v) &&
+  typeof v.name === 'string' &&
+  v.name.length <= NAME_MAX &&
+  Array.isArray(v.records) &&
+  v.records.every(
+    (r) =>
+      isObject(r) &&
+      isCount(r.t) &&
+      BATTLE_MODES.some((m) => m.id === r.mode) &&
+      typeof r.opponent === 'string' &&
+      isCount(r.me) &&
+      isCount(r.them) &&
+      typeof r.won === 'boolean',
+  );
+
 /** Baca dan periksa data. Melempar Error kalau bentuknya tidak dikenali. */
 export function parseData(json: string): AppData {
   const v: unknown = JSON.parse(json);
@@ -246,6 +265,7 @@ export function parseData(json: string): AppData {
     if (isObject(v.spatial) && isObject(v.spatial.levels)) v.spatial.levels.count ??= 1;
     v.memory ??= emptyMemory();
     v.kraepelin ??= emptyKraepelin();
+    v.battle ??= emptyBattle();
     if (isObject(v.memory)) {
       v.memory.names ??= emptyMemory().names;
       v.memory.seen ??= [];
@@ -269,7 +289,8 @@ export function parseData(json: string): AppData {
     !isMemory(v.memory) ||
     !isLogic(v.logic) ||
     !isSpatial(v.spatial) ||
-    !isKraepelin(v.kraepelin)
+    !isKraepelin(v.kraepelin) ||
+    !isBattle(v.battle)
   ) {
     throw new Error('Bentuk data tidak dikenali');
   }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { OPS, type Op } from '../core/generator';
 import { STORAGE_KEY, loadData, saveData, type AppData } from '../core/store';
 import type { Screen, Section } from './screens';
+import { battleConfigured } from '../sections/battle/transport';
 
 /**
  * Satu sumber keadaan app. Sengaja di luar React: timer, permainan, dan penangan tombol
@@ -15,10 +16,19 @@ interface State {
 }
 
 const loaded = loadData(window.localStorage);
+
+/** Link undangan battle (#battle=1234) langsung membuka layar gabung dengan kodenya. */
+function firstScreen(): Screen {
+  const code = /^#battle=(\d{4})$/.exec(window.location.hash)?.[1];
+  if (!code || !battleConfigured()) return { name: 'home' };
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  return { name: 'battle', id: 0, code };
+}
+
 let state: State = {
   data: loaded.data,
   storageError: loaded.error,
-  screen: { name: 'home' },
+  screen: firstScreen(),
   section: 'math',
 };
 
