@@ -40,20 +40,96 @@ function beep(audio: AudioContext | null) {
   osc.stop(audio.currentTime + 0.16);
 }
 
+interface Running {
+  audio: AudioContext | null;
+  /** Coba 1 lajur: tidak dicatat, lalu kembali ke layar siap. */
+  trial: boolean;
+}
+
+export interface TrialResult {
+  count: number;
+  wrong: number;
+}
+
 export function KraepelinGame() {
   const touch = useTouch();
-  const [audio, setAudio] = useState<AudioContext | null | undefined>(undefined);
-  if (audio === undefined) return <KraepelinReady touch={touch} onStart={setAudio} />;
-  return <KraepelinRun touch={touch} audio={audio} />;
+  const [run, setRun] = useState<Running | null>(null);
+  const [trial, setTrial] = useState<TrialResult | null>(null);
+  if (!run) return <KraepelinReady touch={touch} trial={trial} onStart={setRun} />;
+  return (
+    <KraepelinRun
+      key={String(run.trial)}
+      touch={touch}
+      audio={run.audio}
+      trial={run.trial}
+      onTrialEnd={(result) => {
+        setTrial(result);
+        setRun(null);
+      }}
+    />
+  );
+}
+
+/** Contoh lajur yang mengisi dirinya sendiri, supaya cara mengerjakannya terlihat sebelum tes. */
+const DEMO = [8, 3, 9, 4];
+
+function DemoStrip() {
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [step, setStep] = useState(reduced ? DEMO.length - 1 : 0);
+  useEffect(() => {
+    if (reduced) return;
+    const timer = window.setInterval(() => setStep((s) => (s + 1) % DEMO.length), 1400);
+    return () => window.clearInterval(timer);
+  }, [reduced]);
+  const rows = [];
+  // Dari atas ke bawah, seperti lajur di tes: angka paling bawah dikerjakan lebih dulu.
+  for (let i = DEMO.length - 1; i >= 0; i--) {
+    const active = step < DEMO.length - 1 && (i === step || i === step + 1);
+    rows.push(
+      <span key={`d${i}`} className={active ? 'demo-digit active' : 'demo-digit'}>
+        {DEMO[i]}
+      </span>,
+    );
+    if (i > 0) {
+      const pair = i - 1;
+      rows.push(
+        <span key={`a${i}`} className={pair === step ? 'demo-slot active' : 'demo-slot'}>
+          {pair < step ? (DEMO[pair] + DEMO[pair + 1]) % 10 : pair === step ? '?' : ''}
+        </span>,
+      );
+    }
+  }
+  const pair = Math.min(step, DEMO.length - 2);
+  const sum = DEMO[pair] + DEMO[pair + 1];
+  return (
+    <figure className="demo" aria-label="Contoh lajur">
+      <div className="demo-strip">{rows}</div>
+      <figcaption>
+        {step < DEMO.length - 1 ? (
+          <>
+            {DEMO[pair]} + {DEMO[pair + 1]} = {sum}, tulis <strong>{sum % 10}</strong>
+          </>
+        ) : (
+          'Lanjut ke atas sampai waktu lajur habis'
+        )}
+      </figcaption>
+    </figure>
+  );
 }
 
 /* ---------- siap ---------- */
 
-function KraepelinReady({ touch, onStart }: { touch: boolean; onStart: (audio: AudioContext | null) => void }) {
+interface ReadyProps {
+  touch: boolean;
+  trial: TrialResult | null;
+  onStart: (run: Running) => void;
+}
+
+function KraepelinReady({ touch, trial, onStart }: ReadyProps) {
   const { data } = useAppState();
   const { preset, sound } = data.kraepelin;
 
-  function begin() {
+  function begin(trial = false) {
     let audio: AudioContext | null = null;
     if (getData().kraepelin.sound && typeof AudioContext !== 'undefined') {
       try {
@@ -62,7 +138,7 @@ function KraepelinReady({ touch, onStart }: { touch: boolean; onStart: (audio: A
         audio = null;
       }
     }
-    onStart(audio);
+    onStart({ audio, trial });
   }
 
   useKeys((event) => {
@@ -71,6 +147,10 @@ function KraepelinReady({ touch, onStart }: { touch: boolean; onStart: (audio: A
     const index = ['1', '2', '3'].indexOf(event.key);
     if (index >= 0) setKraepelin({ preset: KRAEPELIN_PRESETS[index].id });
     else if (event.key.toLowerCase() === 'b') setKraepelin({ sound: !getData().kraepelin.sound });
+    else if (event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      begin(true);
+    }
     else if (event.key === 'Enter') {
       event.preventDefault();
       begin();
@@ -85,10 +165,26 @@ function KraepelinReady({ touch, onStart }: { touch: boolean; onStart: (audio: A
       </div>
       <div className="stage kraepelin-ready">
         <p className="instruction">
-          Jumlahkan dua angka yang bersebelahan, dari bawah ke atas, lalu tulis <strong>digit terakhirnya</strong>.
-          Contoh: 7 + 5 = 12, tulis <strong>2</strong>. Setiap {COLUMN_SECONDS} detik kamu pindah ke lajur berikutnya,
-          selesai atau belum. Salah tidak ditandai sampai tes selesai.
+          Tes koran dari psikotes kerja dan seleksi sekolah. Yang dinilai bukan pintar berhitung, tapi seberapa
+          <strong> cepat, teliti, dan stabil</strong> kamu sampai akhir.
         </p>
+        <div className="howto">
+          <DemoStrip />
+          <ol>
+            <li>Mulai dari bawah. Jumlahkan dua angka yang bersebelahan.</li>
+            <li>
+              Tulis <strong>digit terakhirnya</strong> saja, lalu naik ke pasangan berikutnya.
+            </li>
+            <li>
+              Tiap {COLUMN_SECONDS} detik pindah ke lajur baru, selesai atau belum. Salah baru terlihat di hasil akhir.
+            </li>
+          </ol>
+        </div>
+        {trial && (
+          <p className="trial-result" role="status">
+            Coba 1 lajur: {trial.count} jawaban, {trial.count - trial.wrong} benar. Tidak dicatat.
+          </p>
+        )}
         <div className="presets" role="group" aria-label="Durasi">
           {KRAEPELIN_PRESETS.map((p, i) => (
             <button
@@ -106,16 +202,19 @@ function KraepelinReady({ touch, onStart }: { touch: boolean; onStart: (audio: A
             </button>
           ))}
         </div>
-        <button data-action="kraepelin-sound" aria-pressed={sound} onClick={() => setKraepelin({ sound: !sound })}>
-          <Kbd>B</Kbd> Bunyi saat pindah lajur: {sound ? 'nyala' : 'mati'}
-        </button>
-        {touch && (
-          <TouchButton action="kraepelin-begin" primary onPress={begin}>
-            Mulai
+        <div className="ready-actions">
+          <button data-action="kraepelin-sound" aria-pressed={sound} onClick={() => setKraepelin({ sound: !sound })}>
+            <Kbd>B</Kbd> Bunyi pindah lajur: {sound ? 'nyala' : 'mati'}
+          </button>
+          <button data-action="kraepelin-trial" onClick={() => begin(true)}>
+            <Kbd>C</Kbd> Coba 1 lajur
+          </button>
+          <TouchButton action="kraepelin-begin" primary onPress={() => begin()}>
+            <Kbd>Enter</Kbd> Mulai tes
           </TouchButton>
-        )}
+        </div>
       </div>
-      <PlayHint touch={touch} text="1 sampai 3 memilih durasi, B bunyi, Enter mulai, Esc batal" />
+      <PlayHint touch={touch} text="1 sampai 3 memilih durasi, B bunyi, C coba 1 lajur, Enter mulai, Esc batal" />
     </>
   );
 }
@@ -134,9 +233,18 @@ interface Progress {
   typed: number[];
 }
 
-function KraepelinRun({ touch, audio }: { touch: boolean; audio: AudioContext | null }) {
+interface RunProps {
+  touch: boolean;
+  audio: AudioContext | null;
+  trial: boolean;
+  onTrialEnd: (result: TrialResult) => void;
+}
+
+function KraepelinRun({ touch, audio, trial, onTrialEnd }: RunProps) {
   const [preset] = useState(() => getData().kraepelin.preset);
-  const total = presetColumns(preset);
+  const total = trial ? 1 : presetColumns(preset);
+  const endTrial = useRef(onTrialEnd);
+  endTrial.current = onTrialEnd;
   const [columns] = useState(() => Array.from({ length: total }, () => kraepelinColumn()));
   const [progress, setProgress] = useState<Progress>({ column: 0, pos: 0, typed: [] });
   const counts = useRef<number[]>(Array(total).fill(0));
@@ -152,6 +260,7 @@ function KraepelinRun({ touch, audio }: { touch: boolean; audio: AudioContext | 
       if (column === current.current.column) return;
       if (column >= total) {
         window.clearInterval(timer);
+        if (trial) return endTrial.current({ count: counts.current[0], wrong: errors.current[0] });
         const session: KraepelinSession = { t: Date.now(), preset, counts: counts.current, errors: errors.current };
         const data = getData();
         commit({ ...data, kraepelin: addKraepelinSession(data.kraepelin, session) });
@@ -163,7 +272,7 @@ function KraepelinRun({ touch, audio }: { touch: boolean; audio: AudioContext | 
       setProgress({ column, pos: 0, typed: [] });
     }, 50);
     return () => window.clearInterval(timer);
-  }, [audio, preset, total]);
+  }, [audio, preset, total, trial]);
 
   // Tes tidak bisa dijeda: tab ditinggal berarti sesi batal.
   useEffect(() => {
@@ -219,7 +328,7 @@ function KraepelinRun({ touch, audio }: { touch: boolean; audio: AudioContext | 
   return (
     <>
       <div className="hud">
-        <span>Kraepelin</span>
+        <span>{trial ? 'Kraepelin · coba' : 'Kraepelin'}</span>
         <span id="status">
           Lajur {column + 1} / {total}
         </span>

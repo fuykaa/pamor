@@ -76,7 +76,8 @@ export default async function ({ problems, sleep, send, js, press, check, text, 
   check('belum ada tawaran versi baru', !(await js(`!!document.querySelector('[data-action=update]')`)));
   setSwChanged(true);
   await js(`navigator.serviceWorker.getRegistration().then((r) => r.update())`);
-  await waitFor(`!!document.querySelector('[data-action=update]')`, 'tawaran versi baru di beranda', 10000);
+  // Versi baru mengunduh ulang semua berkas app, termasuk foto Kenalan; di uji ini bisa makan 5 sampai 10 detik.
+  await waitFor(`!!document.querySelector('[data-action=update]')`, 'tawaran versi baru di beranda', 30000);
   check('beranda menawarkan versi baru', (await text('.notice.update')).includes('Versi baru Pamor tersedia'));
   check('tawaran tidak membuat beranda melebar', await js(`document.documentElement.scrollWidth <= innerWidth`));
   await shot('update-tawaran');

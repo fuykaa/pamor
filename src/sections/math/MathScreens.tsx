@@ -8,6 +8,7 @@ import { Keypad, PlayHint, applyKeypad, useTouch, type KeypadKey } from '../../a
 import { getData, show, useAppState } from '../../app/state';
 import { summarize, type KraepelinSession } from '../../core/kraepelin';
 import { startKraepelin } from '../kraepelin/KraepelinScreens';
+import { kraepelinArt } from '../mode-art';
 import {
   DRILL_LENGTH,
   FORMAT_INFO,
@@ -38,78 +39,95 @@ export function MathHome() {
     : isDailyDone(today)
       ? `Hari ini selesai: ${today.correct} dari ${today.total}`
       : `Lanjutkan, ${today.total} dari ${DAILY_LENGTH} terjawab`;
+  // Urutan halaman mengikuti urutan pakai: satu pintu masuk yang jelas, lalu latihan yang bisa diatur,
+  // lalu simulasi tes, lalu catatan. Pilihan operasi diletakkan tepat di atas mode yang memakainya.
   return (
     <>
+      <nav className="modes" aria-label="Latihan harian">
+        <ModeButton
+          primary
+          wide
+          hotkey="H"
+          title="Daily"
+          about={`Mulai di sini. ${dailyText}${days ? `. Streak: ${days} hari` : ''}`}
+          action="daily"
+          onClick={() => start('daily')}
+        />
+      </nav>
       <section aria-labelledby="ops-title">
-        <h2 id="ops-title">Operasi</h2>
+        <h2 id="ops-title">Latihan pilihan</h2>
+        <p className="section-note muted">Centang operasi yang ikut. Berlaku untuk Rush dan Weakness drill.</p>
         <div className="ops">
           {OPS.map((op, i) => {
             const level = data.adapt[op].level;
+            const on = data.ops.includes(op);
             return (
               <button
                 key={op}
                 className="op"
                 data-action="toggle"
                 data-op={op}
-                aria-pressed={data.ops.includes(op)}
+                aria-pressed={on}
+                title={LEVEL_INFO[op][level - 1].about}
                 onClick={() => toggleOp(op)}
               >
                 <Kbd>{i + 1}</Kbd>
-                <span className="symbol" aria-hidden="true">
-                  {OP_SYMBOL[op]}
+                <span className="check" aria-hidden="true">
+                  {on ? '✓' : ''}
                 </span>
-                <span>{OP_NAME[op]}</span>
+                <span className="op-name">
+                  <span className="symbol" aria-hidden="true">
+                    {OP_SYMBOL[op]}
+                  </span>
+                  {OP_NAME[op]}
+                </span>
                 <span className="level">
                   Level {level} dari {MAX_LEVEL}
                 </span>
-                <span className="about">{LEVEL_INFO[op][level - 1].about}</span>
                 <span className="about">cth. {LEVEL_INFO[op][level - 1].example}</span>
               </button>
             );
           })}
         </div>
-        <p className="rule muted">
-          Level dinilai tiap 10 jawaban: naik kalau minimal 9 benar dan cukup cepat, turun kalau kurang dari 7 benar.
-        </p>
+        <nav className="modes three" aria-label="Mode latihan">
+          <ModeButton
+            hotkey="R"
+            title="Rush"
+            about={`60 detik, sebanyak mungkin${best ? `. Rekor: ${best}` : ''}`}
+            action="rush"
+            onClick={() => start('rush')}
+          />
+          <ModeButton
+            hotkey="D"
+            title="Weakness drill"
+            about={`${DRILL_LENGTH} soal terlemahmu, tanpa timer`}
+            action="drill"
+            onClick={() => start('drill')}
+          />
+          <ModeButton
+            hotkey="C"
+            title="Custom"
+            about="Atur operasi, level, lama"
+            action="custom"
+            onClick={() => show({ name: 'custom' })}
+          />
+        </nav>
       </section>
-      <nav className="modes" aria-label="Mode latihan">
-        <ModeButton
-          primary
-          hotkey="H"
-          title="Daily"
-          about={`${dailyText}${days ? `. Streak: ${days} hari` : ''}`}
-          action="daily"
-          onClick={() => start('daily')}
-        />
-        <ModeButton
-          hotkey="R"
-          title="Rush"
-          about={`60 detik, sebanyak mungkin${best ? `. Rekor: ${best}` : ''}`}
-          action="rush"
-          onClick={() => start('rush')}
-        />
-        <ModeButton
-          hotkey="D"
-          title="Weakness drill"
-          about={`${DRILL_LENGTH} soal tanpa timer dari kelemahanmu`}
-          action="drill"
-          onClick={() => start('drill')}
-        />
-        <ModeButton
-          hotkey="C"
-          title="Custom"
-          about="Pilih operasi, level, dan lama latihan"
-          action="custom"
-          onClick={() => show({ name: 'custom' })}
-        />
-        <ModeButton
-          hotkey="K"
-          wide
-          title="Kraepelin"
-          about={kraepelinText(data.kraepelin.sessions)}
-          action="kraepelin"
-          onClick={startKraepelin}
-        />
+      <section aria-labelledby="psy-title">
+        <h2 id="psy-title">Simulasi psikotes</h2>
+        <nav className="modes" aria-label="Simulasi psikotes">
+          <ModeButton
+            hotkey="K"
+            wide
+            title="Kraepelin (tes koran)"
+            about={kraepelinText(data.kraepelin.sessions)}
+            art={kraepelinArt()}
+            action="kraepelin"
+            onClick={startKraepelin}
+          />
+        </nav>
+      </section>
+      <nav className="modes minor" aria-label="Catatan latihan">
         <ModeButton
           hotkey="P"
           title="Progress"
@@ -131,9 +149,9 @@ export function MathHome() {
 
 function kraepelinText(sessions: KraepelinSession[]) {
   const last = sessions.at(-1);
-  if (!last) return 'Tes koran psikotes: jumlahkan angka bersebelahan, pindah lajur tiap 15 detik';
+  if (!last) return 'Menjumlah angka berderet. Mengukur kecepatan, ketelitian, daya tahan';
   const s = summarize(last);
-  return `Tes koran psikotes. Terakhir: ${s.speed.toLocaleString('id-ID', { maximumFractionDigits: 1 })} per lajur, ${Math.round(s.accuracy * 100)}% benar`;
+  return `Terakhir: ${s.speed.toLocaleString('id-ID', { maximumFractionDigits: 1 })} per lajur, ${Math.round(s.accuracy * 100)}% benar`;
 }
 
 /** Tombol beranda Math; true kalau tombolnya dipakai. */

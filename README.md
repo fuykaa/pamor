@@ -88,7 +88,7 @@ app memeriksa versi baru setiap kali dibuka lagi dari latar belakang.
 ### Pengujian
 
 - **167 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
-- **373 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
+- **382 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
   Chrome DevTools Protocol tanpa library uji), dibagi ke 10 skenario untuk laptop, ponsel, dan offline.
 - Uji browser **memecahkan soal dari apa yang tampil di layar**, tidak membaca kunci dari kode. Pemecah
   logic membaca kalimat soal, pemeriksa rotasi mengukur posisi kotak di layar, dan pemeriksa lipat kertas
@@ -154,6 +154,7 @@ tombol Battle disembunyikan dan app lain tetap jalan seperti biasa.
   Streak boleh bolong satu hari.
 - **Custom:** tidak mengubah level atau rekor. Soal di atas levelmu tidak masuk daftar kelemahan.
 - **Kraepelin:** 10, 25, atau 50 lajur, pindah lajur tiap 15 detik dengan getar dan bunyi (bisa dimatikan).
+  Layar siap menampilkan contoh lajur yang bergerak, dan ada "Coba 1 lajur" yang tidak dicatat.
   Jawaban salah tidak ditandai sampai tes selesai, seperti tes aslinya. Hasilnya kecepatan, ketelitian,
   keajegan (selisih lajur terbanyak dan tersedikit), dan ketahanan (kemiringan garis jumlah jawaban per
   lajur). Ini versi latihan: norma penilaian psikolog tidak ditiru. Uji browsernya mempercepat jam browser

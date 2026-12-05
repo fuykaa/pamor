@@ -28,6 +28,11 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
 
   /* ---------- laptop ---------- */
   check('kartu Kraepelin di beranda Math', await js(`!!document.querySelector('[data-action=kraepelin]')`));
+  check('beranda Math: Daily paling atas sebagai pintu masuk', await js(`document.querySelector('[data-action=daily]').getBoundingClientRect().bottom <= document.querySelector('[data-op=add]').getBoundingClientRect().top`));
+  check('beranda Math: operasi bercentang dan disebut berlaku untuk Rush', await js(`document.querySelectorAll('.op .check').length === 4 && document.querySelector('.section-note').textContent.includes('Rush')`));
+  await js(`document.querySelector('[data-op=div]').click()`);
+  check('beranda Math: centang hilang saat operasi dimatikan', (await text('[data-op=div] .check')) === '' && (await text('[data-op=add] .check')) === '✓');
+  await js(`document.querySelector('[data-op=div]').click()`);
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 700, deviceScaleFactor: 1, mobile: false });
   check('beranda Math masih muat tanpa gulir', await js(`document.documentElement.scrollHeight <= innerHeight`), String(await js(`document.documentElement.scrollHeight`)));
   await shot('K-beranda');
@@ -43,6 +48,28 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   await press('b');
   check('B menyalakan lagi', (await kraepelin()).sound === true);
   await shot('K-siap');
+  check('layar siap menjelaskan cara dan yang dinilai', (await text('.howto')).includes('digit terakhirnya') && (await text('.instruction')).includes('stabil'));
+  check('contoh lajur bergerak', await (async () => {
+    const first = await text('.demo figcaption');
+    await sleep(1600);
+    return first !== (await text('.demo figcaption'));
+  })());
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 700, deviceScaleFactor: 1, mobile: false });
+  check('layar siap muat di laptop, tombol Mulai terlihat', await js(`document.documentElement.scrollHeight <= innerHeight && document.querySelector('[data-action=kraepelin-begin]').getBoundingClientRect().bottom <= innerHeight`), String(await js(`document.documentElement.scrollHeight`)));
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 620, deviceScaleFactor: 1, mobile: false });
+
+  // Coba 1 lajur: dua benar, satu salah, lalu kembali ke layar siap tanpa dicatat.
+  await press('c');
+  await sleep(100);
+  check('C memulai coba 1 lajur', (await status()) === 'Lajur 1 / 1', await status());
+  for (let i = 0; i < 2; i++) await press(String(await right()));
+  await press(String(((await right()) + 1) % 10));
+  await fast();
+  await waitFor(`document.querySelector('#status')?.textContent === 'siap'`, 'kembali ke layar siap', 3000);
+  await normal();
+  check('hasil coba tampil: 3 jawaban, 2 benar', (await text('.trial-result')).includes('3 jawaban, 2 benar'), await text('.trial-result'));
+  check('coba 1 lajur tidak dicatat', (await kraepelin()).sessions.length === 0);
+  await shot('K-coba');
 
   // Esc di tengah tes: tidak dicatat.
   await press('Enter');

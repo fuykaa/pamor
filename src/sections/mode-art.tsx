@@ -173,3 +173,29 @@ export function spatialArt(kind: SpatialKind): ReactNode {
   if (kind === 'fold') return <Fold />;
   return <Count />;
 }
+
+/* ---------- Kraepelin ---------- */
+
+/** Potongan lajur tes koran: tiap dua angka bersebelahan dijumlahkan, yang ditulis digit terakhirnya. */
+export function kraepelinArt(): ReactNode {
+  const digits = [3, 8, 7];
+  return (
+    <Art size="wide">
+      <svg viewBox="0 0 64 56">
+        {digits.map((d, i) => (
+          <text key={i} className="letter faint" x="16" y={13 + i * 18} textAnchor="middle">
+            {d}
+          </text>
+        ))}
+        {[0, 1].map((i) => (
+          <g key={i}>
+            <path className="stroke thin" d={`M24 ${8 + i * 18} q5 9 0 18`} />
+            <text className="letter" x="42" y={22 + i * 18} textAnchor="middle">
+              {(digits[i] + digits[i + 1]) % 10}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </Art>
+  );
+}
