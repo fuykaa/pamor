@@ -51,7 +51,7 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   await answer(false);
   check('ulangan tidak mengubah hasil daily', JSON.stringify((await stored()).dailies) === recorded && (await text('#clock')) !== null);
   await press('Escape');
-  check('beranda menampilkan hasil dan streak', (await text('[data-action=daily]')).includes('29 dari 30. Streak: 1 hari'), await text('[data-action=daily]'));
+  check('beranda menampilkan hasil dan streak', (await text('[data-action=daily]')).includes('29 dari 30') && (await text('[data-action=daily]')).includes('Streak: 1 hari'), await text('[data-action=daily]'));
 
   await press('c');
   check('C membuka custom', (await screen()) === 'custom');
@@ -86,6 +86,29 @@ export default async function ({ problems, sleep, send, js, press, shot, check, 
   await press('c');
   check('custom bertahan setelah muat ulang', await js(`document.querySelector('input[value="120s"]').checked && document.querySelector('[name=level-mul]').value === '5'`));
   await press('Escape');
+
+  // Hanya Tambah dan Kali: Rush dan Weakness drill tidak memunculkan operasi lain. Daily tetap 4 operasi dan menyebutnya.
+  await press('2');
+  await press('4');
+  check('bisa memilih hanya tambah dan kali', (await stored()).ops.join() === 'add,mul', (await stored()).ops.join());
+  check('Daily menyebut selalu 4 operasi', (await text('[data-action=daily]')).includes('Selalu 4 operasi'), await text('[data-action=daily]'));
+  const symbols = async (n) => {
+    const seen = new Set();
+    for (let i = 0; i < n; i++) seen.add((await answer(true)).split(' ')[1]);
+    return [...seen];
+  };
+  await press('r');
+  let seen = await symbols(15);
+  check('Rush hanya tambah dan kali', seen.length > 0 && seen.every((x) => x === '+' || x === '×'), seen.join(' '));
+  await press('Escape');
+  await press('d');
+  check('Weakness drill dimulai dengan tambah dan kali', (await screen()) === 'play', await screen());
+  seen = await symbols(10);
+  check('Weakness drill hanya tambah dan kali', seen.length > 0 && seen.every((x) => x === '+' || x === '×'), seen.join(' '));
+  await press('Escape');
+  await press('2');
+  await press('4');
+  check('operasi dinyalakan lagi', (await stored()).ops.join() === 'add,sub,mul,div');
 
   await press('p');
   check('progress punya 8 grafik', (await js(`document.querySelectorAll('svg').length`)) === 8);

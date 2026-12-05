@@ -35,10 +35,10 @@ export function MathHome() {
   const today = data.dailies.find((d) => d.date === dayKey());
   const days = streak(data.dailies, dayKey());
   const dailyText = !today
-    ? `${DAILY_LENGTH} soal campuran 4 operasi`
+    ? `${DAILY_LENGTH} soal, selalu 4 operasi (centang di bawah tidak berlaku)`
     : isDailyDone(today)
-      ? `Hari ini selesai: ${today.correct} dari ${today.total}`
-      : `Lanjutkan, ${today.total} dari ${DAILY_LENGTH} terjawab`;
+      ? `Hari ini selesai: ${today.correct} dari ${today.total}. Selalu 4 operasi`
+      : `Lanjutkan, ${today.total} dari ${DAILY_LENGTH} terjawab. Selalu 4 operasi`;
   // Urutan halaman mengikuti urutan pakai: satu pintu masuk yang jelas, lalu latihan yang bisa diatur,
   // lalu simulasi tes, lalu catatan. Pilihan operasi diletakkan tepat di atas mode yang memakainya.
   return (
@@ -107,7 +107,7 @@ export function MathHome() {
           <ModeButton
             hotkey="C"
             title="Custom"
-            about="Atur operasi, level, lama"
+            about="Operasi, level, dan lama sesukamu"
             action="custom"
             onClick={() => show({ name: 'custom' })}
           />

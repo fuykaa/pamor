@@ -88,7 +88,7 @@ app memeriksa versi baru setiap kali dibuka lagi dari latar belakang.
 ### Pengujian
 
 - **167 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
-- **382 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
+- **388 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
   Chrome DevTools Protocol tanpa library uji), dibagi ke 10 skenario untuk laptop, ponsel, dan offline.
 - Uji browser **memecahkan soal dari apa yang tampil di layar**, tidak membaca kunci dari kode. Pemecah
   logic membaca kalimat soal, pemeriksa rotasi mengukur posisi kotak di layar, dan pemeriksa lipat kertas
@@ -150,7 +150,9 @@ tombol Battle disembunyikan dan app lain tetap jalan seperti biasa.
 - **Math:** level 1-5 per operasi, dinilai tiap 10 jawaban. Naik kalau minimal 9 benar dan cukup cepat,
   turun kalau kurang dari 7 benar. Batas "cepat" awalnya perkiraan, lalu mengikuti waktu tengahmu setelah
   30 jawaban benar.
-- **Daily:** 30 soal (20 campuran, 10 dari kelemahan). Hanya percobaan pertama tiap hari yang dicatat.
+- **Daily:** 30 soal (20 campuran, 10 dari kelemahan), selalu keempat operasi supaya hasil antarhari bisa
+  dibandingkan. Hanya percobaan pertama tiap hari yang dicatat. Rush dan Weakness drill memakai operasi yang
+  dicentang di beranda; Custom punya pilihan operasinya sendiri.
   Streak boleh bolong satu hari.
 - **Custom:** tidak mengubah level atau rekor. Soal di atas levelmu tidak masuk daftar kelemahan.
 - **Kraepelin:** 10, 25, atau 50 lajur, pindah lajur tiap 15 detik dengan getar dan bunyi (bisa dimatikan).
