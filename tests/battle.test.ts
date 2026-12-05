@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BATTLE_MODES,
   BATTLE_TARGET,
   addBattleRecord,
   battleQuestion,
@@ -18,7 +19,14 @@ import {
   MAX_BATTLES,
   cleanName,
   questionMs,
+  judgeSpan,
+  spanDigits,
+  spanExpected,
+  spanRecallMs,
+  spanShowMs,
+  SPAN_START_LENGTH,
   type BattleSettings,
+  type BattleState,
 } from '../src/core/battle';
 import { cubeCount } from '../src/core/spatial';
 import { seededRng } from '../src/core/rng';
@@ -68,6 +76,11 @@ describe('soal battle', () => {
   it('batas waktu: makin sulit makin lama', () => {
     expect([1, 2, 3].map((level) => questionMs({ mode: 'math', level }))).toEqual([15_000, 25_000, 45_000]);
     expect([1, 2, 3, 4, 5].map((level) => questionMs({ mode: 'count', level }))).toEqual([20_000, 20_000, 30_000, 45_000, 45_000]);
+  });
+
+  it('tiap mode punya tingkat bawaan yang ada di daftarnya', () => {
+    for (const m of BATTLE_MODES) expect(m.start >= 1 && m.start <= m.levels.length).toBe(true);
+    expect(BATTLE_MODES.find((m) => m.id === 'span')!.start).toBe(1);
   });
 
   it('kode ruang 4 angka', () => {
@@ -161,5 +174,62 @@ describe('riwayat battle', () => {
   it('nama dirapikan dan dibatasi', () => {
     expect(cleanName('  Andi   Saputra  ')).toBe('Andi Saputra');
     expect(cleanName('x'.repeat(30))).toHaveLength(16);
+  });
+});
+
+describe('digit span gugur', () => {
+  const span = (level = 1): BattleState =>
+    firstQuestion(startCountdown({ ...newBattle('Andi', { mode: 'span', level }), names: { host: 'Andi', guest: 'Budi' } }, 11));
+
+  it('deret sama di kedua HP, mulai dari 4 angka, mundur dibalik', () => {
+    const s = span();
+    expect(s.span.length).toBe(SPAN_START_LENGTH);
+    expect(spanDigits(11, 0, 4)).toEqual(spanDigits(11, 0, 4));
+    expect(spanDigits(11, 0, 4)).toHaveLength(4);
+    expect(spanExpected(11, 0, 4, true)).toBe([...spanDigits(11, 0, 4)].reverse().join(''));
+  });
+
+  it('keduanya benar: deret bertambah satu, belum ada pemenang', () => {
+    const s = span();
+    const right = spanExpected(s.seed, s.index, 4, false);
+    const r = judgeSpan(s, { host: right, guest: right });
+    expect([r.winner, r.span.length, r.span.best, r.verdict?.span?.ok]).toEqual([
+      null,
+      5,
+      { host: 4, guest: 4 },
+      { host: true, guest: true },
+    ]);
+    const next = nextQuestion(r);
+    expect([next.phase, next.index, next.span.length]).toEqual(['question', 1, 5]);
+  });
+
+  it('satu salah: yang benar menang', () => {
+    const s = span();
+    const right = spanExpected(s.seed, s.index, 4, false);
+    const r = judgeSpan(s, { host: right, guest: '0000' === right ? '1111' : '0000' });
+    expect(r.winner).toBe('host');
+    expect(nextQuestion(r).phase).toBe('over');
+  });
+
+  it('tidak menjawab dihitung salah; keduanya salah: ronde diulang sepanjang itu', () => {
+    const s = span();
+    const both = judgeSpan(s, {});
+    expect([both.winner, both.span.length]).toEqual([null, 4]);
+    const right = spanExpected(s.seed, s.index, 4, false);
+    expect(judgeSpan(s, { guest: right }).winner).toBe('guest');
+  });
+
+  it('mundur: jawaban maju dianggap salah', () => {
+    const s = span(2);
+    const forward = spanExpected(s.seed, s.index, 4, false);
+    const backward = spanExpected(s.seed, s.index, 4, true);
+    const r = judgeSpan(s, { host: backward, guest: forward === backward ? 'x' : forward });
+    expect(r.winner).toBe('host');
+  });
+
+  it('jadwal tampil dan waktu mengetik', () => {
+    expect(spanShowMs(4)).toBe(600 + 3 * 1000 + 800);
+    expect(spanRecallMs(4)).toBe(8_000);
+    expect(spanRecallMs(9)).toBe(13_000);
   });
 });

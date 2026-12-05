@@ -5,7 +5,7 @@ import type { BattleState } from '../../core/battle';
 export type Message =
   | { type: 'join'; from: string; name: string }
   | { type: 'state'; from: string; state: BattleState; guestId: string | null }
-  | { type: 'answer'; from: string; index: number; choice: number; reactionMs: number }
+  | { type: 'answer'; from: string; index: number; choice: number; reactionMs: number; text?: string }
   | { type: 'ping'; from: string }
   | { type: 'bye'; from: string };
 

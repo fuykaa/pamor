@@ -185,6 +185,80 @@ export default async function ({ problems, sleep, send, js, shot, check, text, s
   await waitFor2(`document.querySelector('#battle-problem')`, 'ruang tidak ditemukan', 14000);
   check('kode salah: ruang tidak ditemukan', (await text2('#battle-problem')).includes('tidak ditemukan'));
 
+  /* ---------- digit span gugur ---------- */
+  await js2(`document.querySelector('[data-action=battle-leave]').click()`);
+  await js(`document.querySelector('[data-action=battle-leave]').click()`);
+  await sleep(100);
+  await type(js, send, '#battle-name', 'Andi');
+  await js(`document.querySelector('[data-action=battle-create]').click()`);
+  await waitFor(`/^\\d{4}$/.test(document.querySelector('.room-code')?.textContent)`, 'ruang digit span');
+  const spanCode = await text('.room-code');
+  await type(js2, send2, '#battle-name', 'Budi');
+  await type(js2, send2, '#battle-code', spanCode);
+  await js2(`document.querySelector('[data-action=battle-join]').click()`);
+  await waitFor(`!document.querySelector('[data-action=battle-start]').disabled`, 'lawan masuk (digit span)', 8000);
+  await js(`document.querySelector('[data-mode=span]').click()`);
+  await waitFor2(`document.querySelector('[data-mode=span]').getAttribute('aria-pressed') === 'true'`, 'mode digit span sampai ke lawan');
+  check('pilihan Maju dan Mundur untuk digit span', (await text('.battle-settings')).includes('Maju') && (await text('.battle-settings')).includes('Mundur'));
+  check('ganti mode memilih tingkat bawaannya (Maju), bukan sisa Sedang', (await js(`document.querySelector('[data-level="1"]').getAttribute('aria-pressed')`)) === 'true');
+  await js(`document.querySelector('[data-action=battle-start]').click()`);
+
+  /** Baca deret yang tampil satu per satu di layar, seperti pemain menghafalnya. */
+  const watchDigits = async () => {
+    const seen = [];
+    let last = '';
+    await waitFor(`document.querySelector('#span-digit') && /^\\d$/.test(document.querySelector('#span-digit').textContent)`, 'angka pertama tampil', 8000);
+    for (const end = Date.now() + 15_000; Date.now() < end; await sleep(40)) {
+      const now = await js(`document.querySelector('#span-answer') ? 'ketik' : document.querySelector('#span-digit')?.textContent ?? ''`);
+      if (now === 'ketik') return seen.join('');
+      if (/^\d$/.test(now) && now !== last) seen.push(now);
+      last = now;
+    }
+    throw new Error('deret tidak selesai tampil');
+  };
+  const answerSpan = async (runType, runJs, sendTo, value) => {
+    await runType(runJs, sendTo, '#span-answer', value);
+    await sendTo('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await sendTo('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', windowsVirtualKeyCode: 13 });
+  };
+  const wrongOf = (s) => s.split('').map((d) => String((Number(d) + 1) % 10)).join('');
+
+  // Ronde 1: keduanya benar, deret jadi 5 angka.
+  const first = await watchDigits();
+  check('deret 4 angka tampil satu per satu', first.length === 4, first);
+  await shot('B-span-hafal');
+  await waitFor2(`document.querySelector('#span-answer')`, 'kolom ketik di lawan');
+  await answerSpan(type, js, send, first);
+  await sleep(100);
+  check('jawaban tidak dibuka sebelum lawan menjawab', (await text('#feedback')).includes('Menunggu Budi') && !(await js(`!!document.querySelector('#span-answers')`)));
+  await answerSpan(type, js2, send2, first);
+  await waitFor(`document.querySelector('#span-answers')`, 'jawaban dibuka');
+  check('keduanya benar: lanjut 5 angka', (await text('#feedback')).includes('Lanjut ke 5 angka') && (await js(`[...document.querySelectorAll('#span-answers li')].every((li) => li.dataset.ok === 'true')`)));
+  await shot('B-span-hasil-ronde');
+
+  // Ronde 2: keduanya salah, ulang 5 angka.
+  const second = await watchDigits();
+  check('deret bertambah jadi 5 angka', second.length === 5, second);
+  await answerSpan(type, js, send, wrongOf(second));
+  await waitFor2(`document.querySelector('#span-answer')`, 'kolom ketik di lawan (ronde 2)');
+  await answerSpan(type, js2, send2, wrongOf(wrongOf(second)));
+  await waitFor(`document.querySelector('#span-answers')`, 'jawaban ronde 2');
+  check('keduanya salah: ulang 5 angka', (await text('#feedback')).includes('Ulang 5 angka'));
+
+  // Ronde 3: Andi benar, Budi salah: Andi menang.
+  const third = await watchDigits();
+  check('ronde ulang tetap 5 angka, deret baru', third.length === 5 && third !== second, `${second} lalu ${third}`);
+  await answerSpan(type, js, send, third);
+  await waitFor2(`document.querySelector('#span-answer')`, 'kolom ketik di lawan (ronde 3)');
+  await answerSpan(type, js2, send2, wrongOf(third));
+  await waitFor(`document.querySelector('#battle-result')`, 'hasil digit span', 8000);
+  await waitFor2(`document.querySelector('#battle-result')`, 'hasil digit span di lawan', 5000);
+  check('yang bertahan menang', (await text('#battle-result')) === 'Kamu menang!' && (await text2('#battle-result')) === 'Andi menang.');
+  check('hasil menyebut deret terpanjang', (await text('#app')).includes('Deret terpanjang: kamu 5, Budi 4'), await text('#app'));
+  const spanRecord = (await stored()).battle.records.at(-1);
+  check('riwayat digit span tercatat', spanRecord.mode === 'span' && [spanRecord.me, spanRecord.them].sort().join() === '4,5', JSON.stringify(spanRecord));
+  await shot('B-span-menang');
+
   /* ---------- ponsel ---------- */
   await js(`document.querySelector('[data-action=battle-leave]').click()`);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

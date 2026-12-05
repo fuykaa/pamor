@@ -18,6 +18,7 @@ import {
   forfeitTo,
   isRoomCode,
   judge,
+  judgeSpan,
   newBattle,
   newSeed,
   nextQuestion,
@@ -25,6 +26,10 @@ import {
   questionMs,
   recordAnswer,
   roomCode,
+  SPAN_TIMING,
+  spanDigits,
+  spanRecallMs,
+  spanShowMs,
   startCountdown,
   type BattleSettings,
   type BattleState,
@@ -35,7 +40,7 @@ import { Kbd, goHome } from '../../app/common';
 import { ignorable, useKeys } from '../../app/keys';
 import { nextGameId } from '../../app/screens';
 import { commit, getData, show, useAppState } from '../../app/state';
-import { useTouch } from '../../app/touch';
+import { Keypad, applyKeypad, useTouch } from '../../app/touch';
 import { CubeViews } from '../spatial/draw';
 import { battleAvailable, connect, type ConnectStatus, type Message, type Transport } from './transport';
 
@@ -204,6 +209,8 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
   const claims = useRef<Claim[]>([]);
   const grace = useRef<number | undefined>(undefined);
   const recorded = useRef<number | null>(null);
+  /** Digit span: jawaban disimpan di wasit saja, baru dibuka ke lawan setelah ronde selesai. */
+  const spanAnswers = useRef<Partial<Record<Player, string>>>({});
 
   /** Wasit: simpan keadaan baru dan kirim ke lawan. */
   function publish(next: BattleState) {
@@ -217,9 +224,24 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
     if (!s || s.phase !== 'question') return;
     window.clearTimeout(grace.current);
     grace.current = undefined;
+    if (s.settings.mode === 'span') {
+      publish(judgeSpan(s, spanAnswers.current));
+      spanAnswers.current = {};
+      return;
+    }
     const q = battleQuestion(s.seed, s.index, s.settings);
     publish(judge(s, claims.current, q.answer));
     claims.current = [];
+  }
+
+  function hostSpan(player: Player, index: number, text: string) {
+    const s = stateRef.current;
+    if (!s || s.phase !== 'question' || index !== s.index || s.answered.includes(player)) return;
+    spanAnswers.current[player] = text;
+    // Tandai sudah menjawab tanpa membuka benar atau salahnya.
+    const next = recordAnswer(s, player, true);
+    publish(next);
+    if (next.answered.length === 2) decide();
   }
 
   function hostAnswer(player: Player, index: number, choice: number, reactionMs: number) {
@@ -251,7 +273,8 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
         publish(s.names.guest === name ? s : { ...s, names: { ...s.names, guest: name } });
       } else if (fromPeer) {
         peer.current.heard = now;
-        if (m.type === 'answer') hostAnswer(other(role), m.index, m.choice, m.reactionMs);
+        if (m.type === 'answer' && s.settings.mode === 'span') hostSpan(other(role), m.index, m.text ?? '');
+        else if (m.type === 'answer') hostAnswer(other(role), m.index, m.choice, m.reactionMs);
         else if (m.type === 'bye') lose();
       }
     } else if (m.type === 'state') {
@@ -328,10 +351,18 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
     let timer: number | undefined;
     if (phase === 'countdown') timer = window.setTimeout(() => publish(firstQuestion(stateRef.current!)), COUNTDOWN_MS);
     if (phase === 'question') {
+      const s = stateRef.current;
       claims.current = [];
-      timer = window.setTimeout(decide, questionMs(stateRef.current.settings));
+      spanAnswers.current = {};
+      // Digit span: waktu tampil ditambah waktu mengetik, plus sedikit kelonggaran untuk sinyal lawan.
+      const limit = s.settings.mode === 'span' ? spanShowMs(s.span.length) + spanRecallMs(s.span.length) + 800 : questionMs(s.settings);
+      timer = window.setTimeout(decide, limit);
     }
-    if (phase === 'reveal') timer = window.setTimeout(() => publish(nextQuestion(stateRef.current!)), REVEAL_MS);
+    if (phase === 'reveal') {
+      // Digit span butuh waktu membaca jawaban kedua pemain.
+      const pause = stateRef.current.settings.mode === 'span' ? REVEAL_MS + 1_400 : REVEAL_MS;
+      timer = window.setTimeout(() => publish(nextQuestion(stateRef.current!)), pause);
+    }
     return () => window.clearTimeout(timer);
     // publish dan decide hanya membaca ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -352,8 +383,9 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
       t: Date.now(),
       mode: state.settings.mode,
       opponent: (role === 'host' ? state.names.guest : state.names.host) ?? 'Lawan',
-      me: state.scores[role],
-      them: state.scores[other(role)],
+      // Digit span tidak memakai poin: yang dicatat deret terpanjang yang berhasil.
+      me: state.settings.mode === 'span' ? state.span.best[role] : state.scores[role],
+      them: state.settings.mode === 'span' ? state.span.best[other(role)] : state.scores[other(role)],
       won: state.winner === role,
     };
     commit({ ...data, battle: addBattleRecord(data.battle, record) });
@@ -459,7 +491,7 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
                 data-mode={m.id}
                 aria-pressed={state.settings.mode === m.id}
                 disabled={role !== 'host'}
-                onClick={() => setSettings({ mode: m.id, level: Math.min(m.levels.length, state.settings.level) })}
+                onClick={() => setSettings({ mode: m.id, level: m.start })}
               >
                 {m.name}
               </button>
@@ -513,6 +545,10 @@ function Room({ code, role, onLeave }: { code: string; role: Player; onLeave: ()
         if (role === 'host') hostAnswer('host', index, choice, reactionMs);
         else transport.current?.send({ type: 'answer', from: me, index, choice, reactionMs });
       }}
+      onSpan={(index, text) => {
+        if (role === 'host') hostSpan('host', index, text);
+        else transport.current?.send({ type: 'answer', from: me, index, choice: -1, reactionMs: 0, text });
+      }}
       onAgain={start}
     />,
     state.phase === 'over' ? 'selesai' : state.phase === 'countdown' ? 'siap' : `soal ${state.index + 1}`,
@@ -529,10 +565,11 @@ interface MatchProps {
   canAgain: boolean;
   chooseRef: { current: ((choice: number) => void) | null };
   onAnswer: (index: number, choice: number, reactionMs: number) => void;
+  onSpan: (index: number, text: string) => void;
   onAgain: () => void;
 }
 
-function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAgain }: MatchProps) {
+function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onSpan, onAgain }: MatchProps) {
   const them = other(role);
   const [chosen, setChosen] = useState<{ index: number; choice: number } | null>(null);
   const shownAt = useRef(performance.now());
@@ -553,7 +590,11 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
     return () => window.clearInterval(timer);
   }, [state.phase, state.seed]);
 
-  const q = state.phase === 'countdown' || state.phase === 'over' ? null : battleQuestion(state.seed, state.index, state.settings);
+  const isSpan = state.settings.mode === 'span';
+  const q =
+    state.phase === 'countdown' || state.phase === 'over' || isSpan
+      ? null
+      : battleQuestion(state.seed, state.index, state.settings);
   const mine = chosen?.index === state.index ? chosen.choice : null;
   const locked = state.locked.includes(role) || (mine !== null && q !== null && mine !== q.answer);
 
@@ -563,16 +604,20 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
     onAnswer(state.index, choice, performance.now() - shownAt.current);
   }
 
-  chooseRef.current = choose;
+  // Digit span diketik di kolom sendiri; tombol 1 sampai 4 bukan pilihan jawaban.
+  chooseRef.current = isSpan ? null : choose;
 
+  // Digit span tidak memakai poin: papan menampilkan deret terpanjang yang berhasil.
+  const mineScore = isSpan ? state.span.best[role] : state.scores[role];
+  const theirScore = isSpan ? state.span.best[them] : state.scores[them];
   const board = (
     <div className="scoreboard" aria-label="Skor">
       <span className="me">
-        {state.names[role]} <strong id="score-me">{state.scores[role]}</strong>
+        {state.names[role]} <strong id="score-me">{mineScore}</strong>
       </span>
-      <span className="muted">pertama ke {BATTLE_TARGET}</span>
+      <span className="muted">{isSpan ? `deret ${state.span.length} angka` : `pertama ke ${BATTLE_TARGET}`}</span>
       <span className="them">
-        <strong id="score-them">{state.scores[them]}</strong> {state.names[them]}
+        <strong id="score-them">{theirScore}</strong> {state.names[them]}
       </span>
     </div>
   );
@@ -598,7 +643,9 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
         </p>
         <p className="muted">
           {state.forfeit ? `${won ? state.names[them] : 'Kamu'} keluar sebelum selesai. ` : ''}
-          Skor akhir {state.scores[role]}–{state.scores[them]}.
+          {isSpan
+            ? `Deret terpanjang: kamu ${state.span.best[role]}, ${state.names[them]} ${state.span.best[them]}.`
+            : `Skor akhir ${state.scores[role]}–${state.scores[them]}.`}
         </p>
         {role === 'host' ? (
           canAgain ? (
@@ -611,6 +658,15 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
         ) : (
           <p className="muted">Menunggu {state.names.host} memulai lagi.</p>
         )}
+      </>
+    );
+  }
+
+  if (isSpan) {
+    return (
+      <>
+        {board}
+        <SpanRound state={state} role={role} touch={touch} quiet={quiet} onSpan={onSpan} />
       </>
     );
   }
@@ -673,6 +729,151 @@ function Match({ state, role, touch, quiet, canAgain, chooseRef, onAnswer, onAga
       </div>
       <p id="feedback" role="status" aria-live="polite" data-ok={verdict ? String(verdict.scorer === role) : undefined}>
         {message}
+      </p>
+    </>
+  );
+}
+
+/* ---------- ronde digit span ---------- */
+
+interface SpanProps {
+  state: BattleState;
+  role: Player;
+  touch: boolean;
+  quiet: boolean;
+  onSpan: (index: number, text: string) => void;
+}
+
+/** Deret tampil satu per satu di kedua HP, lalu masing-masing mengetik dari ingatan. */
+function SpanRound({ state, role, touch, quiet, onSpan }: SpanProps) {
+  const them = other(role);
+  const length = state.span.length;
+  const backward = state.settings.level === 2;
+  const [elapsed, setElapsed] = useState(0);
+  const [value, setValue] = useState('');
+  const [sent, setSent] = useState<number | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const digits = spanDigits(state.seed, state.index, length);
+
+  // Jam ronde dihitung dari saat ronde tiba di HP ini.
+  useEffect(() => {
+    if (state.phase !== 'question') return;
+    const begin = performance.now();
+    setElapsed(0);
+    setValue('');
+    const timer = window.setInterval(() => setElapsed(performance.now() - begin), 50);
+    return () => window.clearInterval(timer);
+  }, [state.index, state.phase]);
+
+  const showing = state.phase === 'question' && elapsed < spanShowMs(length);
+  const recalling = state.phase === 'question' && !showing;
+  const submitted = sent === state.index || state.answered.includes(role);
+
+  useEffect(() => {
+    if (recalling && !submitted && !touch) input.current?.focus();
+  }, [recalling, submitted, touch]);
+
+  function submit(text: string) {
+    if (!recalling || submitted) return;
+    setSent(state.index);
+    onSpan(state.index, text);
+  }
+
+  // Angka yang sedang tampil: jeda awal, lalu satu angka tiap langkah.
+  let shown: number | null = null;
+  if (showing && elapsed >= SPAN_TIMING.start) {
+    const i = Math.floor((elapsed - SPAN_TIMING.start) / SPAN_TIMING.step);
+    const into = elapsed - SPAN_TIMING.start - i * SPAN_TIMING.step;
+    if (i < length && into < SPAN_TIMING.show) shown = digits[i];
+  }
+
+  if (state.phase === 'reveal' && state.verdict?.span) {
+    const { answers, ok } = state.verdict.span;
+    const expected = (backward ? [...digits].reverse() : digits).join(' ');
+    const message = state.winner
+      ? state.winner === role
+        ? `${state.names[them]} salah. Kamu menang!`
+        : `Kamu salah, ${state.names[them]} benar.`
+      : ok.host && ok.guest
+        ? `Keduanya benar. Lanjut ke ${state.span.length} angka.`
+        : `Keduanya salah. Ulang ${state.span.length} angka dengan deret baru.`;
+    const row = (player: Player, label: string) => (
+      <li data-ok={ok[player]}>
+        <span>{label}</span>
+        <strong>{answers[player] || '—'}</strong>
+        <span aria-label={ok[player] ? 'benar' : 'salah'}>{ok[player] ? '✓' : '✗'}</span>
+      </li>
+    );
+    return (
+      <>
+        <p className="muted">
+          Jawabannya{backward ? ' (dibalik)' : ''}: <strong className="span-expected">{expected}</strong>
+        </p>
+        <ul className="span-answers" id="span-answers">
+          {row(role, 'Kamu')}
+          {row(them, state.names[them] ?? 'Lawan')}
+        </ul>
+        <p id="feedback" role="status" aria-live="polite" data-ok={String(ok[role])}>
+          {message}
+        </p>
+      </>
+    );
+  }
+
+  let message = '';
+  if (submitted) message = state.answered.includes(them) ? '' : `Terkirim. Menunggu ${state.names[them]}…`;
+  else if (recalling && state.answered.includes(them)) message = `${state.names[them]} sudah menjawab…`;
+  if (quiet) message = `Menunggu ${state.names[them]}… sinyalnya hilang.`;
+
+  return (
+    <>
+      {recalling && !submitted ? (
+        <div
+          key={state.index}
+          className="battle-timer"
+          style={{
+            animationDuration: `${spanRecallMs(length)}ms, 300ms`,
+            animationDelay: `0ms, ${spanRecallMs(length) - WARN_MS}ms`,
+          }}
+        />
+      ) : (
+        <div className="battle-timer idle" />
+      )}
+      <p className={showing ? 'span-digit' : 'span-digit prompt'} id="span-digit" aria-live="off">
+        {showing ? (shown ?? '') : recalling && !submitted ? (backward ? 'Ketik terbalik' : 'Ketik urutannya') : ''}
+      </p>
+      {recalling && !submitted && (
+        <>
+          <input
+            ref={input}
+            id="span-answer"
+            className="span-input"
+            value={value}
+            inputMode="numeric"
+            autoComplete="off"
+            readOnly={touch}
+            aria-label="Deret angka"
+            onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 20))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                submit(value);
+              }
+            }}
+          />
+          {touch && (
+            <Keypad
+              okLabel="Kirim"
+              onKey={(key) => {
+                if (key === 'ok') submit(value);
+                else setValue((v) => applyKeypad(v, key, 20));
+              }}
+            />
+          )}
+        </>
+      )}
+      <p id="feedback" role="status" aria-live="polite">
+        {showing ? `Hafalkan ${length} angka` : message}
       </p>
     </>
   );

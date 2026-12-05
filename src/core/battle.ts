@@ -1,6 +1,7 @@
 // Battle dua pemain: soal yang sama dari satu benih, rebutan jawaban benar, pertama ke 7 poin.
 // Murni tanpa jaringan dan timer; pengirim pesan dan jam ada di bagian tampilan.
 import { OPS, formatNumber, generate } from './generator';
+import { digitSequence, spanAnswer } from './memory';
 import { shuffled } from './names';
 import { pick, seededRng, type Rng } from './rng';
 import { countPuzzle, type Heights } from './spatial';
@@ -20,17 +21,37 @@ export const FORFEIT_MS = 30_000;
 export type Player = 'host' | 'guest';
 export const other = (p: Player): Player => (p === 'host' ? 'guest' : 'host');
 
-export type BattleMode = 'math' | 'count';
-export const BATTLE_MODES: { id: BattleMode; name: string; levels: string[] }[] = [
-  { id: 'math', name: 'Math', levels: ['Mudah', 'Sedang', 'Sulit'] },
-  { id: 'count', name: 'Hitung kubus', levels: ['1', '2', '3', '4', '5'] },
+export type BattleMode = 'math' | 'count' | 'span';
+/** start: tingkat yang dipilih saat mode ini dipilih, supaya pilihan mode lain tidak terbawa diam-diam. */
+export const BATTLE_MODES: { id: BattleMode; name: string; levels: string[]; start: number }[] = [
+  { id: 'math', name: 'Math', levels: ['Mudah', 'Sedang', 'Sulit'], start: 2 },
+  { id: 'count', name: 'Hitung kubus', levels: ['1', '2', '3', '4', '5'], start: 1 },
+  { id: 'span', name: 'Digit span', levels: ['Maju', 'Mundur'], start: 1 },
 ];
 
 export interface BattleSettings {
   mode: BattleMode;
-  /** Math: 1 mudah, 2 sedang, 3 sulit. Hitung kubus: level 1 sampai 5. */
+  /** Math: 1 mudah, 2 sedang, 3 sulit. Hitung kubus: level 1 sampai 5. Digit span: 1 maju, 2 mundur. */
   level: number;
 }
+
+/* ---------- digit span gugur ---------- */
+
+/** Sama dengan latihan digit span: jeda awal, tiap angka tampil 0,8 detik, berganti tiap 1 detik. */
+export const SPAN_TIMING = { start: 600, show: 800, step: 1000 };
+export const SPAN_START_LENGTH = 4;
+
+/** Lama deret tampil sampai angka terakhir hilang. */
+export const spanShowMs = (length: number) => SPAN_TIMING.start + (length - 1) * SPAN_TIMING.step + SPAN_TIMING.show;
+/** Waktu mengetik, dihitung setelah angka terakhir hilang. */
+export const spanRecallMs = (length: number) => 4_000 + length * 1_000;
+
+export function spanDigits(seed: number, round: number, length: number): number[] {
+  return digitSequence(length, seededRng((seed ^ Math.imul(round + 1, 0x85ebca6b)) >>> 0));
+}
+
+export const spanExpected = (seed: number, round: number, length: number, backward: boolean) =>
+  spanAnswer(spanDigits(seed, round, length), backward);
 
 /**
  * Batas waktu hanya jaring pengaman agar pertandingan tidak macet saat keduanya buntu; tekanan utamanya
@@ -38,6 +59,7 @@ export interface BattleSettings {
  */
 export function questionMs({ mode, level }: BattleSettings): number {
   if (mode === 'math') return [15_000, 25_000, 45_000][level - 1];
+  if (mode === 'span') return 0;
   return level <= 2 ? 20_000 : level === 3 ? 30_000 : 45_000;
 }
 
@@ -89,9 +111,17 @@ export const isRoomCode = (s: string) => /^\d{4}$/.test(s);
 
 /* ---------- jalannya pertandingan (dipegang wasit, yaitu HP pembuat ruang) ---------- */
 
+export interface SpanReveal {
+  digits: number[];
+  answers: Record<Player, string>;
+  ok: Record<Player, boolean>;
+}
+
 export interface Verdict {
   scorer: Player | null;
   answer: number;
+  /** Hanya digit span: jawaban kedua pemain, dibuka setelah ronde selesai. */
+  span?: SpanReveal;
 }
 
 export interface BattleState {
@@ -109,6 +139,8 @@ export interface BattleState {
   winner: Player | null;
   /** Menang karena lawan hilang. */
   forfeit: boolean;
+  /** Digit span: panjang deret ronde ini dan deret terpanjang yang berhasil tiap pemain. */
+  span: { length: number; best: Record<Player, number> };
 }
 
 export const newBattle = (host: string, settings: BattleSettings): BattleState => ({
@@ -123,6 +155,7 @@ export const newBattle = (host: string, settings: BattleSettings): BattleState =
   verdict: null,
   winner: null,
   forfeit: false,
+  span: { length: SPAN_START_LENGTH, best: { host: 0, guest: 0 } },
 });
 
 export const startCountdown = (s: BattleState, seed: number): BattleState => ({
@@ -165,6 +198,30 @@ export function judge(s: BattleState, claims: Claim[], answer: number): BattleSt
 export function nextQuestion(s: BattleState): BattleState {
   if (s.winner) return { ...s, phase: 'over' };
   return { ...s, phase: 'question', index: s.index + 1, answered: [], locked: [], verdict: null };
+}
+
+/**
+ * Akhir ronde digit span. Keduanya benar: deret bertambah satu. Satu salah: yang benar menang.
+ * Keduanya salah (termasuk tidak menjawab): ronde diulang dengan deret baru sepanjang itu.
+ */
+export function judgeSpan(s: BattleState, answers: Partial<Record<Player, string>>): BattleState {
+  const backward = s.settings.level === 2;
+  const digits = spanDigits(s.seed, s.index, s.span.length);
+  const expected = spanAnswer(digits, backward);
+  const text = { host: answers.host ?? '', guest: answers.guest ?? '' };
+  const ok = { host: text.host === expected, guest: text.guest === expected };
+  const best = {
+    host: ok.host ? Math.max(s.span.best.host, s.span.length) : s.span.best.host,
+    guest: ok.guest ? Math.max(s.span.best.guest, s.span.length) : s.span.best.guest,
+  };
+  const winner: Player | null = ok.host && !ok.guest ? 'host' : ok.guest && !ok.host ? 'guest' : null;
+  return {
+    ...s,
+    phase: 'reveal',
+    winner,
+    verdict: { scorer: winner, answer: -1, span: { digits, answers: text, ok } },
+    span: { length: ok.host && ok.guest ? s.span.length + 1 : s.span.length, best },
+  };
 }
 
 export const forfeitTo = (s: BattleState, winner: Player): BattleState => ({

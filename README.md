@@ -21,7 +21,7 @@ yang memakai internet, dan server tidak menyimpan apa pun.
 | Memori | Digit span maju dan mundur, N-back, recall kata, Kenalan (hafal wajah dan nama) |
 | Logic | Ksatria vs pembohong, puzzle urutan antrean |
 | Spasial | Rotasi 2D, rotasi 3D (kubus), lipat kertas, hitung kubus dari tampak atas, depan, dan kanan |
-| Battle | Dua pemain lewat kode ruang: Math atau Hitung kubus, rebutan jawaban benar, pertama ke 7 poin |
+| Battle | Dua pemain lewat kode ruang: Math atau Hitung kubus (rebutan jawaban benar, pertama ke 7 poin), atau Digit span gugur |
 
 Ada juga grafik Progress per hari, statistik per skill, dan ekspor/impor cadangan data.
 
@@ -87,8 +87,8 @@ app memeriksa versi baru setiap kali dibuka lagi dari latar belakang.
 
 ### Pengujian
 
-- **159 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
-- **362 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
+- **167 tes unit** (Vitest) untuk generator soal, penilaian level, pemecah soal, dan geometri.
+- **373 pemeriksaan di browser sungguhan** (Edge atau Chrome tanpa jendela, dikendalikan langsung lewat
   Chrome DevTools Protocol tanpa library uji), dibagi ke 10 skenario untuk laptop, ponsel, dan offline.
 - Uji browser **memecahkan soal dari apa yang tampil di layar**, tidak membaca kunci dari kode. Pemecah
   logic membaca kalimat soal, pemeriksa rotasi mengukur posisi kotak di layar, dan pemeriksa lipat kertas
@@ -172,6 +172,9 @@ tombol Battle disembunyikan dan app lain tetap jalan seperti biasa.
   detik; Hitung kubus 20 sampai 45 detik), dan bar waktunya baru memerah di 5 detik terakhir. Jawaban benar dengan waktu reaksi tercepat dapat poin,
   yang salah terkunci di soal itu. Lawan hilang 30 detik di tengah pertandingan berarti menang WO. Riwayat
   menang dan kalah tersimpan di perangkat masing-masing.
+- **Battle Digit span:** deret yang sama tampil di kedua layar mulai 4 angka, lalu keduanya mengetik ulang
+  (tanpa pilihan jawaban). Keduanya benar: deret bertambah satu. Keduanya salah: diulang dengan deret baru
+  sepanjang itu. Satu salah: yang benar menang. Tersedia Maju dan Mundur.
 - Sesi memori yang dibatalkan (Esc, Berhenti, atau tab ditinggal saat soal tampil) tidak dicatat. Soal
   logic dan spasial dicatat begitu dijawab.
 
